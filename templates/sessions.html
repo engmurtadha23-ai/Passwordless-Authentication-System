@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}الأجهزة المسجّلة{% endblock %}
+{% block content %}
+<h2>الأجهزة المسجّلة</h2>
+<p class="hint">كل جهاز سجّل الدخول لحسابك وجلسته ما زالت مفتوحة. إذا شفت جهازاً ما تعرفه، أنهِ جلسته وغيّر كلمة المرور.</p>
+
+<div class="card">
+  <table>
+    <thead><tr><th>الجهاز</th><th>وقت الدخول</th><th></th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.device or 'جهاز غير معروف' }}{% if row.sid == current_sid %} <span class="tag ok">هذا الجهاز</span>{% endif %}</td>
+        <td>{{ row.created_at|iraq_time }}</td>
+        <td>
+          {% if row.sid != current_sid %}
+          <form method="post" action="{{ url_for('session_revoke', session_id=row.id) }}" data-confirm="إنهاء جلسة هذا الجهاز؟">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost">إنهاء الجلسة</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if rows|length > 1 %}
+  <form method="post" action="{{ url_for('sessions_revoke_others') }}" class="gap-top" data-confirm="إنهاء كل الجلسات الأخرى؟">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-danger">إنهاء كل الجلسات الأخرى</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

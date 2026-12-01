@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}سجل النشاط{% endblock %}
+{% block content %}
+<h1 class="page-title">سجل النشاط</h1>
+<p class="page-sub">آخر العمليات على حسابك (بتوقيت العراق). إذا شفت محاولة دخول فاشلة ما تعرفها، غيّر كلمة مرورك الرئيسية.</p>
+
+{% if logs %}
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>العملية</th><th>التفاصيل</th><th>الجهاز</th><th>الوقت</th></tr></thead>
+    <tbody>
+      {% for log in logs %}
+      {% set info = labels.get(log.action, (log.action, 'neutral')) %}
+      <tr>
+        <td><span class="badge {{ info[1] }}">{{ info[0] }}</span></td>
+        <td>{{ log.details }}</td>
+        <td>{{ log.device or '' }}</td>
+        <td class="ltr">{{ log.created_at|iraq_time }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">ما كو نشاط مسجّل بعد.</div>
+{% endif %}
+{% endblock %}

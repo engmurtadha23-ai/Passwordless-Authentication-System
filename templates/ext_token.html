@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}توكن ربط الإضافة{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1 class="page-title">توكن ربط الإضافة</h1>
+  <p class="page-sub">انسخ هذا التوكن الآن والصقه بنافذة الإضافة. ما يظهر مرة ثانية.</p>
+  <label for="ext-token">التوكن ({{ name }})</label>
+  <input class="ltr" type="text" id="ext-token" value="{{ token }}" readonly>
+  <p class="hint">لا تشاركه مع أحد. من يملكه يقدر يعبّي كلمات مرورك على مواقعها. إذا ضاع أو انكشف، ألغِ ربط الجهاز من الإعدادات.</p>
+  <div class="form-actions"><a class="btn btn-primary" href="{{ url_for('settings') }}">تم، رجوع للإعدادات</a></div>
+</div>
+{% endblock %}

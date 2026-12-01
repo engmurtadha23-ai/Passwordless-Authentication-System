@@ -1,0 +1,7 @@
+Flask>=3.0
+Flask-SQLAlchemy>=3.1
+bcrypt>=4.1
+cryptography>=49.0
+requests>=2.31
+webauthn>=3.0,<4
+Pillow>=10.0

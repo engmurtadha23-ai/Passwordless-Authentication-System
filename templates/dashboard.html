@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}الرئيسية{% endblock %}
+{% block deco %}
+<div class="auth-deco dash-deco" aria-hidden="true">
+  <img class="deco-dots bl" src="{{ url_for('static', filename='img/dots.svg') }}" alt="">
+</div>
+{% endblock %}
+{% block content %}
+<div class="card welcome">
+  <img class="avatar-md" src="{{ url_for('avatar', user_id=user.id) }}?v={{ user.avatar_v or 0 }}" alt="" width="72" height="72">
+  <div>
+    <h2 class="flush">أهلاً {{ user.display_name or user.username }} 👋</h2>
+    <p class="hint">اختر القسم اللي تريده. كل شي مشفّر وبحمايتك.</p>
+  </div>
+</div>
+
+{% set sections = [
+  ('الخزنة', [
+    ('vault', 'vault', 'كلمات المرور', '{} محفوظة'.format(counts.passwords)),
+    ('add_password', 'add', 'إضافة كلمة مرور', 'حفظ حساب جديد'),
+    ('zk_page', 'zk', 'الخزنة الآمنة', '{} سجل (Zero-knowledge)'.format(counts.zk)),
+    ('health', 'health', 'صحة الكلمات', 'فحص القوة والتسريب')]),
+  ('الأدوات', [
+    ('totp_page', 'totp', 'رموز TOTP', '{} رمز'.format(counts.totp)),
+    ('backup_page', 'backup', 'نسخ احتياطي', 'تصدير واستيراد مشفّر')]),
+  ('الأمان', [
+    ('security', 'key', 'الأمان و Passkeys', '{} مفتاح مسجّل'.format(counts.passkeys)),
+    ('activity', 'log', 'سجل النشاط', 'كل عمليات الدخول'),
+    ('tips_page', 'tips', 'نصائح وتحذيرات', 'كيف تحمي حساباتك')]),
+  ('الحساب', [
+    ('settings', 'gear', 'الإعدادات', 'الاسم والصورة والمعلومات')])
+] %}
+{% for title, tiles in sections %}
+<h3 class="section-title">{{ title }}</h3>
+<div class="tiles">
+  {% for endpoint, ic, name, sub in tiles %}
+  <a class="tile" href="{{ url_for(endpoint) }}">
+    {{ icon(ic, 'ico ico-xl') }}
+    <strong>{{ name }}</strong>
+    <span>{{ sub }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

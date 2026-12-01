@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}إنشاء حساب{% endblock %}
+{% block deco %}
+<div class="auth-deco" aria-hidden="true">
+  <img class="deco-shield" src="{{ url_for('static', filename='img/deco-shield.svg') }}" alt="">
+  <img class="deco-devices" src="{{ url_for('static', filename='img/deco-devices.svg') }}" alt="">
+  <img class="deco-dots d1" src="{{ url_for('static', filename='img/dots.svg') }}" alt="">
+  <img class="deco-dots d2" src="{{ url_for('static', filename='img/dots.svg') }}" alt="">
+  <img class="deco-dots d3" src="{{ url_for('static', filename='img/dots.svg') }}" alt="">
+</div>
+{% endblock %}
+{% block content %}
+<div class="card narrow auth-card">
+  <span class="card-badge">{{ icon('plus') }}</span>
+  <div id="pk-message" class="flash hidden"></div>
+
+  <div id="signup-step">
+    <h1 class="page-title">إنشاء حساب بدون كلمة مرور</h1>
+    <p class="page-sub">اختر اسم مستخدم، ثم أكّد ببصمة أو PIN الجهاز. المفتاح الخاص يبقى بجهازك ولا يُرسل لأي مكان.</p>
+
+    <form id="pk-signup-form" autocomplete="off">
+      <label for="pk-username">اسم المستخدم</label>
+      <input class="ltr" type="text" id="pk-username" required autofocus>
+      <div class="hint">أحرف إنكليزية وأرقام فقط (3 - 40).</div>
+      <label for="pk-email">الإيميل</label>
+      <input class="ltr" type="email" id="pk-email" autocomplete="email" placeholder="name@gmail.com" required>
+      <label for="pk-phone">رقم الهاتف</label>
+      <input class="ltr" type="tel" id="pk-phone" autocomplete="tel" placeholder="07701234567" required>
+      <div class="hint">يُحفظ مع حسابك فقط (لا نرسل لك رسائل).</div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit" data-pk-need>{{ icon('fingerprint') }}<span>إنشاء الحساب بـ Passkey</span></button>
+    </form>
+
+    <div class="divider"><span>أو</span></div>
+
+    <details class="alt-login" {{ 'open' if username }}>
+      <summary>{{ icon('keyboard') }}<span>إنشاء حساب بكلمة مرور رئيسية</span>{{ icon('chev', 'ico chev') }}</summary>
+      <form method="post" action="{{ url_for('signup') }}" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="username">اسم المستخدم</label>
+        <input class="ltr" type="text" id="username" name="username" value="{{ username or '' }}" required>
+
+        <label for="email">الإيميل</label>
+        <input class="ltr" type="email" id="email" name="email" value="{{ email or '' }}" required>
+        <label for="phone">رقم الهاتف</label>
+        <input class="ltr" type="tel" id="phone" name="phone" value="{{ phone or '' }}" required>
+
+        <label for="password">كلمة المرور الرئيسية</label>
+        <input class="ltr" type="password" id="password" name="password" required data-strength-for="signup-meter">
+        <div class="meter"><span id="signup-meter"></span></div>
+        <div class="meter-label" id="signup-meter-label">8 أحرف على الأقل</div>
+
+        <label for="confirm_password">تأكيد كلمة المرور</label>
+        <input class="ltr" type="password" id="confirm_password" name="confirm_password" required>
+        <button class="btn btn-ghost btn-block" type="submit">إنشاء الحساب بكلمة مرور</button>
+      </form>
+    </details>
+    <p class="center hint">عندك حساب؟ <a href="{{ url_for('login') }}">سجّل الدخول</a></p>
+  </div>
+
+  <div id="codes-step" class="hidden">
+    <h1 class="page-title">تم إنشاء حسابك</h1>
+    <p class="page-sub">هذي <b>رموز الاسترجاع</b>. كل رمز يُستخدم مرة وحدة لو ضاع جهازك. تظهر الآن فقط، فاحفظها بمكان آمن.</p>
+    <ul class="codes" id="codes-list"></ul>
+    <div class="form-actions">
+      <button class="btn btn-ghost" type="button" id="codes-copy">نسخ الكل</button>
+      <button class="btn btn-ghost" type="button" id="codes-print">طباعة</button>
+    </div>
+    <label class="check"><input type="checkbox" id="codes-ack"> حفظت الرموز بمكان آمن</label>
+    <button class="btn btn-primary btn-block" type="button" id="codes-continue" disabled>متابعة إلى الخزنة</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/strength.js') }}"></script>
+<script src="{{ url_for('static', filename='js/webauthn.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% from '_icons.html' import icon %}
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ lang_dir }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="google" content="notranslate">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0b2a6f">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='img/icon-192.png') }}">
+  <title>{% block title %}{% endblock %} | {{ app_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body class="{{ 'app' if user else 'public' }}"{% if user %} data-session-minutes="{{ session_minutes }}" data-session-elapsed="{{ session_elapsed }}"{% endif %}>
+<svg class="svg-defs" aria-hidden="true" focusable="false"><defs><linearGradient id="icoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs></svg>
+{% macro nav_item(endpoint, ic, label, also=()) -%}
+  <a class="side-link {{ 'active' if request.endpoint == endpoint or request.endpoint in also }}" href="{{ url_for(endpoint) }}">{{ icon(ic) }}<span>{{ label }}</span></a>
+{%- endmacro %}
+<div class="shell">
+  {% if user %}<div class="scrim" id="scrim"></div>{% endif %}
+  {% if user %}
+  <aside class="side" id="side" aria-label="القائمة">
+    <button type="button" class="side-close" id="side-close" aria-label="إغلاق">&times;</button>
+    <a class="side-brand" href="{{ url_for('dashboard') }}">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="38" height="38">
+      <span>{{ app_name }}</span>
+    </a>
+    <nav class="side-nav">
+      {{ nav_item('dashboard', 'home', 'الرئيسية') }}
+      <div class="side-group">الخزنة</div>
+      {{ nav_item('vault', 'vault', 'كلمات المرور', ('edit_password',)) }}
+      {{ nav_item('add_password', 'add', 'إضافة كلمة مرور') }}
+      {{ nav_item('zk_page', 'zk', 'الخزنة الآمنة') }}
+      {{ nav_item('health', 'health', 'صحة الكلمات') }}
+      <div class="side-group">الأدوات</div>
+      {{ nav_item('totp_page', 'totp', 'رموز TOTP') }}
+      {{ nav_item('backup_page', 'backup', 'نسخ احتياطي') }}
+      <div class="side-group">الأمان</div>
+      {{ nav_item('security', 'key', 'الأمان و Passkeys') }}
+      {{ nav_item('sessions_page', 'phone', 'الأجهزة المسجّلة') }}
+      {{ nav_item('activity', 'log', 'سجل النشاط') }}
+      {{ nav_item('tips_page', 'tips', 'نصائح وتحذيرات') }}
+    </nav>
+    <div class="side-foot">
+      <a class="side-user {{ 'active' if request.endpoint == 'settings' }}" href="{{ url_for('settings') }}">
+        <img src="{{ url_for('avatar', user_id=user.id) }}?v={{ user.avatar_v or 0 }}" alt="" width="40" height="40">
+        <span class="side-user-text"><strong>{{ user.display_name or user.username }}</strong><small>الإعدادات</small></span>
+      </a>
+      <form id="logout-form" method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="side-out" title="خروج ({{ user.username }})" aria-label="خروج">{{ icon('out') }}<span>خروج</span></button>
+      </form>
+    </div>
+  </aside>
+  {% endif %}
+
+  <div class="main">
+    {% block deco %}{% endblock %}
+    <header class="top">
+      {% if user %}<button type="button" id="menu-btn" class="menu-btn" title="القائمة" aria-label="القائمة" aria-controls="side" aria-expanded="false">{{ icon('menu') }}</button>{% endif %}
+      {% if request.endpoint != 'home' %}<button type="button" id="back-btn" class="back-btn" title="رجوع للصفحة السابقة" aria-label="رجوع">{{ icon('back') }}</button>{% endif %}
+      {% if not user %}
+      <a class="brand" href="{{ url_for('home') }}">
+        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="34" height="34">
+        {{ app_name }}
+      </a>
+      {% else %}
+      <a class="brand brand-mobile" href="{{ url_for('dashboard') }}">
+        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="30" height="30">
+      </a>
+      {% endif %}
+      <div class="top-tools">
+        {% if user %}<span class="lock-timer" id="lock-timer" title="مدة الجلسة منذ تسجيل الدخول">00:00</span>{% else %}
+          <a class="pill-link" href="{{ url_for('login') }}">{{ icon('in') }}<span>تسجيل الدخول</span></a>
+          <a class="pill-link strong" href="{{ url_for('signup') }}">{{ icon('plus') }}<span>إنشاء حساب</span></a>
+        {% endif %}
+        <details class="lang-menu">
+          <summary title="Language" aria-label="Language">{{ icon('globe') }}<span class="lang-code">{{ lang|upper }}</span></summary>
+          <div class="lang-list">
+            {% for code, info in LANGS.items() %}<a href="{{ url_for('set_lang', code=code) }}" lang="{{ code }}" class="{{ 'active' if code == lang }}">{{ info[0] }}</a>{% endfor %}
+          </div>
+        </details>
+        <button type="button" id="theme-toggle" class="theme-btn" aria-label="تبديل الوضع الليلي">&#9790;</button>
+      </div>
+      {% if request.endpoint == 'home' and not user %}
+      <nav class="top-nav" aria-label="روابط الصفحة">
+        <a class="active" href="{{ url_for('home') }}">الرئيسية</a>
+        <a href="{{ url_for('home') }}#features">المزايا</a>
+        <a href="{{ url_for('recover') }}">استرجاع الحساب</a>
+      </nav>
+      {% endif %}
+    </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ icon('i-ok' if category == 'success' else ('i-err' if category == 'error' else 'i-info')) }}<span>{{ message }}</span></div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div class="foot">{{ icon('zk') }}<span>دخول بدون كلمة مرور (Passkeys / WebAuthn) · كلمات المرور المحفوظة مشفّرة بـ AES (Fernet)</span></div>
+
+  </div>
+</div>
+
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  {% if user %}<script src="{{ url_for('static', filename='js/autolock.js') }}"></script>{% endif %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

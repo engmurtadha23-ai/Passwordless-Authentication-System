@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}صحة كلمات المرور{% endblock %}
+{% block content %}
+<h1 class="page-title">صحة كلمات المرور</h1>
+<p class="page-sub">تحليل لخزنتك: كلمات ضعيفة أو مكررة أو قديمة (أكثر من سنة) أو مسربة.</p>
+
+{% if report.total %}
+<div class="card score-card" id="health" data-total="{{ report.total }}">
+  <div class="score-ring" id="ring"><div><div><b id="score">{{ report.score }}</b><span>من 100</span></div></div></div>
+  <div class="health-stats">
+    <div class="stat"><b class="{{ 'bad' if report.counts.weak else 'ok' }}">{{ report.counts.weak }}</b><span>ضعيفة</span></div>
+    <div class="stat"><b class="{{ 'bad' if report.counts.reused else 'ok' }}">{{ report.counts.reused }}</b><span>مكررة</span></div>
+    <div class="stat"><b class="{{ 'bad' if report.counts.old else 'ok' }}">{{ report.counts.old }}</b><span>قديمة</span></div>
+    <div class="stat"><b id="leaked-count">؟</b><span>مسربة</span></div>
+  </div>
+  <div>
+    <button class="btn btn-primary" id="scan-btn" type="button">فحص التسريبات للكل</button>
+    <div class="hint" id="scan-status">يفحص كل كلمة بدون كشفها (k-anonymity). يحتاج إنترنت.</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="flush">كلمات تحتاج انتباه</h3>
+  <ul class="issues" id="issues">
+    {% for r in report.rows %}
+    <li data-id="{{ r.entry.id }}" data-base="{{ r.score }}" data-check-url="{{ url_for('check_breach', entry_id=r.entry.id) }}">
+      <b>{{ r.entry.site_name }}</b>
+      <span class="hint ltr">{{ r.entry.site_username }}</span>
+      <span class="tags">
+        {% if 'weak' in r.issues %}<span class="tag weak">ضعيفة</span>{% endif %}
+        {% if 'reused' in r.issues %}<span class="tag">مكررة مع: {{ r.mates|join('، ') }}</span>{% endif %}
+        {% if 'old' in r.issues %}<span class="tag">قديمة</span>{% endif %}
+        {% if r.undecryptable %}<span class="tag weak">تعذر فك التشفير</span>{% endif %}
+        <span class="tag leaked hidden">مسربة</span>
+      </span>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('edit_password', entry_id=r.entry.id) }}">تعديل</a>
+    </li>
+    {% endfor %}
+  </ul>
+  
+</div>
+{% else %}
+<div class="card empty"><p>الخزنة فارغة، أضف كلمات مرور حتى نحلل صحتها.</p>
+<a class="btn btn-primary" href="{{ url_for('add_password') }}">إضافة كلمة مرور</a></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/health.js') }}"></script>{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}الخزنة{% endblock %}
+{% block content %}
+<h1 class="page-title">خزنتي</h1>
+<p class="page-sub">كلمات مرورك المشفّرة. ما تنعرض كلمة المرور إلا لما تطلبها.</p>
+
+<div class="stats">
+  <div class="stat"><b>{{ entries|length }}</b><span>كلمة مرور محفوظة</span></div>
+</div>
+
+<div class="toolbar">
+  <input class="search" type="search" id="search" placeholder="ابحث باسم الموقع أو المستخدم...">
+  <select id="category-filter">
+    <option value="">كل التصنيفات</option>
+    {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+  </select>
+  <a class="btn btn-primary" href="{{ url_for('add_password') }}">+ إضافة كلمة مرور</a>
+</div>
+
+{% if entries %}
+<div class="grid" id="entries">
+  {% for e in entries %}
+  <article class="card entry" data-id="{{ e.id }}" data-name="{{ e.site_name|lower }}"
+           data-user="{{ e.site_username|lower }}" data-category="{{ e.category }}">
+    <div class="entry-head">
+      <h3>{{ e.site_name }}</h3>
+      <span class="chip">{{ e.category or 'عام' }}</span>
+    </div>
+    <div class="field-line">
+      <span class="val">{{ e.site_username }}</span>
+      <button class="btn btn-ghost btn-sm" data-action="copy-user" data-value="{{ e.site_username }}">نسخ</button>
+    </div>
+    <div class="field-line">
+      <span class="val pw-value">••••••••••</span>
+      <span>
+        <button class="btn btn-ghost btn-sm" data-action="reveal">عرض</button>
+        <button class="btn btn-ghost btn-sm" data-action="copy-pass">نسخ</button>
+      </span>
+    </div>
+    <div class="breach hidden"></div>
+    <div class="entry-actions">
+      <button class="btn btn-ghost btn-sm" data-action="breach">فحص التسريب</button>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('edit_password', entry_id=e.id) }}">تعديل</a>
+      <form method="post" action="{{ url_for('delete_password', entry_id=e.id) }}"
+            data-confirm="تحذف كلمة مرور {{ e.site_name }}؟ ما تقدر ترجعها.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-danger btn-sm" type="submit">حذف</button>
+      </form>
+    </div>
+    <div class="entry-meta">آخر تحديث: {{ e.updated_at|iraq_time }}</div>
+  </article>
+  {% endfor %}
+</div>
+<div class="empty hidden" id="no-results">ما لقينا نتائج مطابقة.</div>
+{% else %}
+<div class="card empty">
+  <p>الخزنة فارغة حالياً.</p>
+  <a class="btn btn-primary" href="{{ url_for('add_password') }}">أضف أول كلمة مرور</a>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/vault.js') }}"></script>{% endblock %}

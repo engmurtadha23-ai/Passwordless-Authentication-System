@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}نسخ احتياطي{% endblock %}
+{% block content %}
+<h1 class="page-title">نسخة احتياطية مشفّرة</h1>
+<p class="page-sub">صدّر الخزنة كلها (كلمات المرور + رموز TOTP) بملف مشفّر بكلمة سر تختارها، واستورده بأي حساب.</p>
+
+<div class="card wide-form sec-block">
+  <h3>تصدير</h3>
+  <form method="post" action="{{ url_for('backup_export') }}" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="exp-pass">كلمة سر النسخة ({{ min_len }} أحرف على الأقل)</label>
+    <input type="password" id="exp-pass" name="backup_password" minlength="{{ min_len }}" required>
+    <p class="hint">لا يمكن فتح الملف بدونها، ولا نستطيع استرجاعها إذا نسيتها. لا تستخدم كلمة مرور حسابك.</p>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">تنزيل النسخة</button></div>
+  </form>
+</div>
+
+<div class="card wide-form sec-block">
+  <h3>استيراد</h3>
+  <form method="post" action="{{ url_for('backup_import') }}" enctype="multipart/form-data" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="file">ملف النسخة (.pmbackup)</label>
+    <input type="file" id="file" name="file" accept=".pmbackup,application/octet-stream" required>
+    <label for="imp-pass">كلمة سر النسخة</label>
+    <input type="password" id="imp-pass" name="backup_password" required>
+    <p class="hint">المكرر ما ينضاف مرتين.</p>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">استيراد</button></div>
+  </form>
+</div>
+{% endblock %}

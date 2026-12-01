@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block deco %}
+<div class="auth-deco" aria-hidden="true">
+  <img class="deco-shield" src="{{ url_for('static', filename='img/deco-shield.svg') }}" alt="">
+  <img class="deco-devices" src="{{ url_for('static', filename='img/deco-devices.svg') }}" alt="">
+  <img class="deco-dots d1" src="{{ url_for('static', filename='img/dots.svg') }}" alt="">
+  <img class="deco-dots d2" src="{{ url_for('static', filename='img/dots.svg') }}" alt="">
+  <img class="deco-dots d3" src="{{ url_for('static', filename='img/dots.svg') }}" alt="">
+</div>
+{% endblock %}
+{% block content %}
+<div class="card narrow auth-card">
+  <span class="card-badge">{{ icon('in') }}</span>
+  <h1 class="page-title">تسجيل الدخول</h1>
+  <p class="page-sub">ادخل بدون كلمة مرور: بصمة أو PIN الجهاز.</p>
+
+  <div id="pk-message" class="flash hidden"></div>
+
+  <button class="btn btn-primary btn-block btn-lg" type="button" id="pk-login" data-pk-need>
+    {{ icon('fingerprint') }}<span>الدخول بـ Passkey (بصمة / PIN)</span>
+  </button>
+  <p class="hint center">ما تحتاج تكتب اسم مستخدم ولا كلمة مرور.</p>
+
+  <div class="divider"><span>أو</span></div>
+
+  <details class="alt-login" {{ 'open' if username }}>
+    <summary>{{ icon('keyboard') }}<span>الدخول بكلمة المرور (للحسابات القديمة)</span>{{ icon('chev', 'ico chev') }}</summary>
+    <form method="post" action="{{ url_for('login') }}" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="username">اسم المستخدم</label>
+      <input class="ltr" type="text" id="username" name="username" value="{{ username or '' }}" required>
+      <label for="password">كلمة المرور الرئيسية</label>
+      <input class="ltr" type="password" id="password" name="password" required>
+      <button class="btn btn-ghost btn-block" type="submit">دخول بكلمة المرور</button>
+    </form>
+  </details>
+
+  <p class="center hint">
+    <a href="{{ url_for('signup') }}">إنشاء حساب جديد</a> ·
+    <a href="{{ url_for('recover') }}">فقدت جهازك؟ استرجاع برمز</a>
+  </p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/webauthn.js') }}"></script>{% endblock %}

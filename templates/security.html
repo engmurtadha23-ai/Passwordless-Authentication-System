@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}الأمان{% endblock %}
+{% block content %}
+<h1 class="page-title">الدخول والأمان</h1>
+<p class="page-sub">أدر الـ Passkeys (دخول بدون كلمة مرور) ورموز الاسترجاع.</p>
+
+<div id="pk-message" class="flash hidden"></div>
+
+<p class="hint">الأجهزة المسجّلة دخول لحسابك: <a href="{{ url_for('sessions_page') }}">إدارة الأجهزة</a>.</p>
+<p class="hint">لتعديل الإيميل والهاتف والاسم والصورة: <a href="{{ url_for('settings') }}">الإعدادات</a>.</p>
+
+<div class="card sec-block">
+  <h3>توثيق الرقم عبر واتساب
+    {% if user.phone_verified %}<span class="tag ok">موثّق</span>
+    {% else %}<span class="tag">غير موثّق</span>{% endif %}</h3>
+  {% if user.phone_verified %}
+    <p class="hint">رقمك <span class="ltr">{{ user.phone }}</span> موثّق.</p>
+  {% elif user.phone %}
+    <p class="hint">نرسل رمزاً من 6 أرقام على واتساب للرقم <span class="ltr">{{ user.phone }}</span> (اختياري).</p>
+    <form method="post" action="{{ url_for('phone_send') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost" type="submit">إرسال الرمز</button>
+    </form>
+    <form method="post" action="{{ url_for('phone_verify') }}" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="otp">الرمز</label>
+      <input class="ltr" type="text" id="otp" name="code" inputmode="numeric" maxlength="6" required>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">تحقق</button></div>
+    </form>
+  {% else %}
+    <p class="hint">احفظ رقم هاتفك أعلاه أول.</p>
+  {% endif %}
+</div>
+
+<div class="card sec-block">
+  <h3>مفاتيح Passkey</h3>
+  {% if credentials %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>الاسم</th><th>أُضيف</th><th>آخر استخدام</th><th></th></tr></thead>
+      <tbody>
+        {% for c in credentials %}
+        <tr>
+          <td>{{ c.name }}</td>
+          <td class="ltr">{{ c.created_at|iraq_time }}</td>
+          <td class="ltr">{{ c.last_used_at|iraq_time if c.last_used_at else '—' }}</td>
+          <td>
+            <form method="post" action="{{ url_for('passkey_delete', cred_pk=c.id) }}"
+                  data-confirm="تحذف الـ Passkey {{ c.name }}؟">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-danger btn-sm" type="submit">حذف</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="hint">ما عندك Passkey بعد. أضف واحد حتى تدخل ببصمة أو PIN بدون كلمة مرور.</p>
+  {% endif %}
+
+  <div class="input-row add-row">
+    <input type="text" id="pk-name" placeholder="اسم الجهاز (مثلاً: لابتوب البيت)" maxlength="80">
+    <button class="btn btn-primary" type="button" id="pk-add" data-pk-need>+ إضافة Passkey</button>
+  </div>
+  {% if not user.password_login_enabled %}
+  <p class="hint">حسابك بدون كلمة مرور: الدخول فقط بـ Passkey أو رمز استرجاع.</p>
+  {% endif %}
+</div>
+
+<div class="card sec-block">
+  <h3>رموز الاسترجاع</h3>
+  <p class="hint">المتبقي: <b id="codes-left">{{ remaining_codes }}</b> من 8. تُستخدم لو فقدت جهازك. توليد رموز جديدة يلغي القديمة.</p>
+  <div id="codes-panel" class="hidden">
+    <ul class="codes" id="codes-list"></ul>
+    <div class="form-actions">
+      <button class="btn btn-ghost" type="button" id="codes-copy">نسخ الكل</button>
+      <button class="btn btn-ghost" type="button" id="codes-print">طباعة</button>
+    </div>
+    <p class="hint">احفظها الآن، لن تظهر مرة ثانية.</p>
+  </div>
+  <button class="btn btn-ghost" type="button" id="codes-regen">توليد رموز جديدة</button>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/webauthn.js') }}"></script>{% endblock %}

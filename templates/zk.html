@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}الخزنة الآمنة{% endblock %}
+{% block content %}
+<h1 class="page-title">الخزنة الآمنة (Zero-knowledge)</h1>
+<p class="page-sub">تتشفّر بالمتصفح بمفتاح يطلع من الـ Passkey (PRF). السيرفر يخزّن نصاً مشفّراً فقط ولا يقدر يقرأ أي شي منها.</p>
+
+<div id="zk-msg" class="flash hidden" role="alert"></div>
+
+<section id="zk-loading" class="card empty">جاري التحميل...</section>
+
+<section id="zk-unsupported" class="card hidden">
+  <h3>المتصفح لا يدعم هذي الميزة</h3>
+  <p>تحتاج متصفحاً حديثاً (Chrome أو Edge) يدعم Passkeys وتشفير الويب، ولازم تفتح الموقع عبر <b class="ltr">localhost</b> أو HTTPS.</p>
+</section>
+
+<section id="zk-nopasskey" class="card hidden">
+  <h3>تحتاج Passkey أول</h3>
+  <p>هذي الخزنة تعتمد على Passkey. أضف واحداً من صفحة <a href="{{ url_for('security') }}">الأمان</a> ثم ارجع.</p>
+</section>
+
+<section id="zk-setup" class="card hidden">
+  <h3>تفعيل الخزنة الآمنة</h3>
+  <ul class="feature-list">
+    <li>مفتاح التشفير يطلع من بصمتك/PIN ولا يغادر جهازك.</li>
+    <li>اسم الموقع واسم المستخدم وكلمة المرور كلها تتشفّر قبل ما ترسل للسيرفر.</li>
+    <li>تحصل على <b>مفتاح استرجاع</b> مرة وحدة. إذا ضاع الـ Passkey ومفتاح الاسترجاع، البيانات ما ترجع أبداً.</li>
+  </ul>
+  <button class="btn btn-primary" id="enable-btn" type="button">تفعيل بالـ Passkey</button>
+</section>
+
+<section id="zk-newkey" class="card hidden">
+  <h3>مفتاح الاسترجاع</h3>
+  <p>احفظه بمكان آمن (ورقة أو مدير كلمات مرور آخر). يظهر <b>مرة وحدة فقط</b>.</p>
+  <div class="codes"><p class="ltr big-key" id="rec-show" dir="ltr"></p></div>
+  <label class="check"><input type="checkbox" id="rec-saved"> حفظت المفتاح</label>
+  <div class="form-actions">
+    <button class="btn btn-ghost" id="rec-copy" type="button">نسخ</button>
+    <button class="btn btn-primary" id="rec-continue" type="button" disabled>متابعة</button>
+  </div>
+</section>
+
+<section id="zk-locked" class="card hidden">
+  <h3>الخزنة مقفلة</h3>
+  <button class="btn btn-primary" id="unlock-pk" type="button">فتح بالـ Passkey</button>
+  <div class="divider">أو</div>
+  <label for="rec-input">مفتاح الاسترجاع</label>
+  <input class="ltr" type="text" id="rec-input" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+  <div class="form-actions"><button class="btn btn-ghost" id="unlock-rec" type="button">فتح بمفتاح الاسترجاع</button></div>
+</section>
+
+<section id="zk-open" class="hidden">
+  <div class="card score-card" id="zk-health"></div>
+
+  <div class="toolbar">
+    <input type="search" id="zk-search" placeholder="بحث..." autocomplete="off">
+    <button class="btn btn-primary" id="zk-add" type="button">إضافة</button>
+    <button class="btn btn-ghost" id="zk-lock" type="button">قفل</button>
+  </div>
+
+  <form class="card hidden" id="zk-form" autocomplete="off">
+    <input type="hidden" id="f-id">
+    <label for="f-site">اسم الموقع</label><input type="text" id="f-site" maxlength="120" required>
+    <label for="f-user">اسم المستخدم</label><input class="ltr" type="text" id="f-user" maxlength="120">
+    <label for="f-pass">كلمة المرور</label>
+    <div class="input-row">
+      <input class="ltr" type="password" id="f-pass" maxlength="200" required>
+      <button class="btn btn-ghost btn-sm" type="button" data-toggle-target="f-pass">إظهار</button>
+      <button class="btn btn-ghost btn-sm" type="button" id="f-gen">توليد</button>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">حفظ</button>
+      <button class="btn btn-ghost" type="button" id="f-cancel">إلغاء</button>
+    </div>
+  </form>
+
+  <div class="grid" id="zk-list"></div>
+
+  <div class="card gap-top">
+    <h3 class="flush">الـ Passkeys المربوطة</h3>
+    <ul class="issues" id="zk-keys"></ul>
+    <div class="form-actions">
+      <button class="btn btn-ghost" id="zk-newrec" type="button">مفتاح استرجاع جديد</button>
+      <button class="btn btn-danger" id="zk-destroy" type="button">حذف الخزنة</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/strength.js') }}"></script>
+<script src="{{ url_for('static', filename='js/zk.js') }}"></script>
+{% endblock %}

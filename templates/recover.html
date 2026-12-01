@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}استرجاع الحساب{% endblock %}
+{% block deco %}
+<div class="auth-deco" aria-hidden="true">
+  <img class="deco-shield" src="{{ url_for('static', filename='img/deco-shield.svg') }}" alt="">
+  <img class="deco-devices" src="{{ url_for('static', filename='img/deco-devices.svg') }}" alt="">
+  <img class="deco-dots d1" src="{{ url_for('static', filename='img/dots.svg') }}" alt="">
+  <img class="deco-dots d2" src="{{ url_for('static', filename='img/dots.svg') }}" alt="">
+  <img class="deco-dots d3" src="{{ url_for('static', filename='img/dots.svg') }}" alt="">
+</div>
+{% endblock %}
+{% block content %}
+<div class="card narrow auth-card">
+  <span class="card-badge">{{ icon('key') }}</span>
+  <h1 class="page-title">استرجاع الحساب</h1>
+  <p class="page-sub">فقدت جهازك أو الـ Passkey؟ ادخل برمز من رموز الاسترجاع الـ 8. كل رمز يعمل مرة وحدة.</p>
+  <form method="post" action="{{ url_for('recover') }}" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">اسم المستخدم</label>
+    <input class="ltr" type="text" id="username" name="username" value="{{ username or '' }}" required autofocus>
+    <label for="code">رمز الاسترجاع</label>
+    <input class="ltr" type="text" id="code" name="code" placeholder="XXXXX-XXXXX" required maxlength="20">
+    <button class="btn btn-primary btn-block" type="submit">دخول</button>
+  </form>
+  <p class="center hint"><a href="{{ url_for('login') }}">العودة لتسجيل الدخول</a></p>
+</div>
+{% endblock %}

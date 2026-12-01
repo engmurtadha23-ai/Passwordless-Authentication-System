@@ -1,0 +1,30 @@
+# أسرار: لا ترفعها أبداً إلى GitHub
+secret.key
+app_secret.key
+*.key
+*.pem
+.env
+wa_config.bat
+
+# بيانات المستخدمين المحلية
+passwords.db
+*.db
+*.sqlite
+*.sqlite3
+avatars/
+
+# ملفات بايثون المؤقتة
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# محررات وأنظمة
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# مخرجات
+*.zip
+*.log

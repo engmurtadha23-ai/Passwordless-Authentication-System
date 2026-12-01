@@ -1,0 +1,56 @@
+:root { --blue: #3b82f6; --deep: #0a1121; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% 40%, #14275a 0%, #0a1121 62%, #060b17 100%);
+    color: #e6edf9; font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    display: grid; place-items: center; overflow: hidden;
+    animation: fadein .5s ease both;
+  }
+  body.leaving { animation: fadeout .5s ease forwards; }
+  @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes fadeout { to { opacity: 0; transform: scale(1.03) } }
+
+  /* شبكة خلفية خفيفة */
+  .grid { position: fixed; inset: 0; opacity: .5;
+    background-image: linear-gradient(rgba(59,130,246,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,.07) 1px, transparent 1px);
+    background-size: 46px 46px; mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 65%);
+    -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 65%); }
+  .particles span { position: fixed; width: 4px; height: 4px; border-radius: 50%; background: #60a5fa;
+    opacity: 0; animation: float 5s linear infinite; }
+  @keyframes float { 0% { transform: translateY(40px); opacity: 0 } 20% { opacity: .8 } 100% { transform: translateY(-160px); opacity: 0 } }
+
+  .stage { position: relative; text-align: center; padding: 20px; }
+  .logo-wrap { position: relative; width: 190px; height: 190px; margin: 0 auto 26px; }
+  .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ring circle { fill: none; stroke: url(#rg); stroke-width: 2.2; stroke-linecap: round;
+    stroke-dasharray: 540; stroke-dashoffset: 540; transform-origin: center; transform: rotate(-90deg);
+    animation: draw 1.6s .2s cubic-bezier(.6,.1,.2,1) forwards; }
+  .ring .ghost { stroke: rgba(96,165,250,.14); stroke-dashoffset: 0; animation: none; }
+  @keyframes draw { to { stroke-dashoffset: 0 } }
+  .glow { position: absolute; inset: 18px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(59,130,246,.55), transparent 68%);
+    filter: blur(14px); opacity: 0; animation: glow 2.4s .5s ease-in-out infinite alternate; }
+  @keyframes glow { from { opacity: .25; transform: scale(.9) } to { opacity: .9; transform: scale(1.12) } }
+  .shield { position: absolute; inset: 34px; width: calc(100% - 68px); height: calc(100% - 68px);
+    transform: scale(.2) rotate(-12deg); opacity: 0;
+    animation: pop .9s .55s cubic-bezier(.2,1.4,.4,1) forwards; filter: drop-shadow(0 10px 22px rgba(29,78,216,.55)); }
+  @keyframes pop { to { transform: none; opacity: 1 } }
+  .sh { animation: shine 1.2s 1.7s ease-in-out forwards; transform: translateX(-30px); }
+  @keyframes shine { to { transform: translateX(110px) } }
+
+  h1 { font-size: clamp(1.5rem, 4.2vw, 2.4rem); letter-spacing: .5px; font-weight: 800; direction: ltr;
+    background: linear-gradient(90deg, #93c5fd, #fff 45%, #60a5fa); -webkit-background-clip: text; background-clip: text;
+    color: transparent; background-size: 200% 100%; opacity: 0; transform: translateY(14px);
+    animation: rise .8s 1.2s ease forwards, sweep 3s 1.6s linear infinite; }
+  .tag { margin-top: 10px; color: #9aabc7; font-size: 1.08rem; opacity: 0; transform: translateY(10px);
+    animation: rise .8s 1.6s ease forwards; }
+  @keyframes rise { to { opacity: 1; transform: none } }
+  @keyframes sweep { to { background-position: -200% 0 } }
+
+  .bar { width: min(300px, 70vw); height: 5px; margin: 34px auto 0; border-radius: 99px;
+    background: rgba(148,163,184,.2); overflow: hidden; opacity: 0; animation: rise .5s 1.9s ease forwards; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 99px;
+    background: linear-gradient(90deg, #2563eb, #60a5fa, #93c5fd); transition: width .4s ease; }
+  .status { margin-top: 12px; font-size: .9rem; color: #7f93b5; min-height: 1.4em; opacity: 0; animation: rise .5s 2s ease forwards; }
+  .status.err { color: #fca5a5; }

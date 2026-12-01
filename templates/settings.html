@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}الإعدادات{% endblock %}
+{% block content %}
+<h2>الإعدادات</h2>
+
+<div class="card sec-block">
+  <h3>الصورة الشخصية</h3>
+  <div class="avatar-row">
+    <img class="avatar-lg" id="avatar-preview" src="{{ url_for('avatar', user_id=user.id) }}?v={{ user.avatar_v or 0 }}" alt="الصورة الشخصية" width="120" height="120">
+    <div>
+      <form method="post" action="{{ url_for('settings_avatar') }}" enctype="multipart/form-data" id="avatar-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" id="avatar-input" name="avatar" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" required>
+        <button type="button" class="btn btn-ghost" id="avatar-pick">{{ icon('camera') }} اختيار صورة</button>
+        <button type="submit" class="btn btn-primary hidden" id="avatar-save">حفظ الصورة</button>
+      </form>
+      {% if user.avatar_v %}
+      <form method="post" action="{{ url_for('settings_avatar_delete') }}" class="gap-top">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-ghost">{{ icon('trash') }} حذف الصورة</button>
+      </form>
+      {% endif %}
+      <p class="hint">PNG أو JPG أو WEBP أو GIF — حد أقصى 2 ميغابايت. تُقصّ مربعة تلقائياً وتخص حسابك فقط.</p>
+    </div>
+  </div>
+</div>
+
+<div class="card sec-block">
+  <h3>معلومات الحساب</h3>
+  <form method="post" action="{{ url_for('settings_profile') }}" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="s-user">اسم المستخدم (للدخول)</label>
+    <input class="ltr" type="text" id="s-user" value="{{ user.username }}" disabled>
+    <label for="s-display">اسم الحساب (يظهر في الواجهة)</label>
+    <input type="text" id="s-display" name="display_name" maxlength="80" value="{{ user.display_name or '' }}">
+    <label for="s-full">الاسم الكامل</label>
+    <input type="text" id="s-full" name="full_name" maxlength="120" value="{{ user.full_name or '' }}">
+    <label for="s-email">الإيميل</label>
+    <input class="ltr" type="email" id="s-email" name="email" value="{{ user.email or '' }}" required>
+    <label for="s-phone">رقم الهاتف</label>
+    <input class="ltr" type="tel" id="s-phone" name="phone" value="{{ user.phone or '' }}" required>
+    <label for="s-city">المدينة</label>
+    <input type="text" id="s-city" name="city" maxlength="80" value="{{ user.city or '' }}">
+    <label for="s-bio">نبذة</label>
+    <textarea id="s-bio" name="bio" maxlength="300" rows="3">{{ user.bio or '' }}</textarea>
+    <p class="hint">تاريخ إنشاء الحساب: <span class="ltr">{{ user.created_at.strftime('%Y-%m-%d') if user.created_at }}</span></p>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ</button></div>
+  </form>
+</div>
+
+<div class="card sec-block">
+  <h3>تغيير كلمة المرور</h3>
+  {% if user.password_login_enabled %}
+  <form method="post" action="{{ url_for('settings_password') }}" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="pw-cur">كلمة المرور الحالية</label>
+    <input class="ltr" type="password" id="pw-cur" name="current_password" required autocomplete="current-password">
+    <label for="pw-new">كلمة المرور الجديدة</label>
+    <input class="ltr" type="password" id="pw-new" name="new_password" minlength="8" required autocomplete="new-password">
+    <label for="pw-conf">تأكيد كلمة المرور الجديدة</label>
+    <input class="ltr" type="password" id="pw-conf" name="confirm_password" minlength="8" required autocomplete="new-password">
+    <p class="hint">8 أحرف على الأقل. تغييرها ما يمس كلمات المرور المحفوظة بالخزنة.</p>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">تغيير كلمة المرور</button></div>
+  </form>
+  {% else %}
+  <p class="hint">حسابك يدخل بـ Passkey فقط، وما عنده كلمة مرور رئيسية حتى تتغيّر.</p>
+  {% endif %}
+</div>
+
+<div class="card sec-block">
+  <h3>إضافة Chrome</h3>
+  <p class="hint">اربط إضافة المتصفح بحسابك لتعبئة اسم المستخدم وكلمة المرور بنقرة وحدة. التوكن يظهر مرة واحدة فقط، ويُلغى تلقائياً عند تغيير كلمة المرور أو «قفل الحساب الآن».</p>
+  {% if ext_tokens %}
+  <table>
+    <thead><tr><th>الجهاز</th><th>آخر استخدام</th><th></th></tr></thead>
+    <tbody>
+      {% for tk in ext_tokens %}
+      <tr>
+        <td>{{ tk.name }}</td>
+        <td>{{ tk.last_used_at|iraq_time if tk.last_used_at else 'لم يُستخدم بعد' }}</td>
+        <td>
+          <form method="post" action="{{ url_for('ext_revoke', token_id=tk.id) }}" data-confirm="إلغاء ربط هذا الجهاز؟">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost">إلغاء الربط</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <form method="post" action="{{ url_for('ext_create') }}" class="gap-top">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="ext-name">اسم الجهاز</label>
+    <input type="text" id="ext-name" name="name" maxlength="80" placeholder="Chrome - لابتوب">
+    <div class="form-actions"><button class="btn btn-primary" type="submit">إنشاء توكن ربط</button></div>
+  </form>
+</div>
+
+<div class="card sec-block">
+  <h3>قفل الحساب</h3>
+  {% if user.locked_until and user.locked_until > now_utc %}
+  <div class="flash error">الدخول بكلمة المرور مقفول حالياً حتى <span class="ltr">{{ user.locked_until|iraq_time }}</span>.</div>
+  <form method="post" action="{{ url_for('settings_unlock') }}" data-confirm="إلغاء القفل وإعادة السماح بالدخول بكلمة المرور؟">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary">إلغاء القفل الآن</button>
+  </form>
+  {% endif %}
+  <form method="post" action="{{ url_for('settings_lock') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="lk-att">عدد المحاولات الفاشلة قبل القفل</label>
+    <select id="lk-att" name="lock_attempts">
+      {% for n in (3, 5, 10, 20) %}<option value="{{ n }}" {% if (user.lock_attempts or 10) == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+    <label for="lk-min">مدة القفل (دقيقة)</label>
+    <select id="lk-min" name="lock_minutes">
+      {% for n in (5, 15, 60, 240) %}<option value="{{ n }}" {% if (user.lock_minutes or 15) == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+    <p class="hint">القفل يخص الدخول بكلمة المرور فقط، والدخول بـ Passkey يبقى متاحاً.</p>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ</button></div>
+  </form>
+  <form method="post" action="{{ url_for('settings_lock_now') }}" class="gap-top" data-confirm="قفل الدخول بكلمة المرور الآن وإنهاء كل الجلسات الأخرى؟">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-danger">قفل الحساب الآن</button>
+  </form>
+</div>
+
+<div class="card sec-block">
+  <h3>روابط سريعة</h3>
+  <div class="tiles tiles-sm">
+    <a class="tile" href="{{ url_for('security') }}">{{ icon('key', 'ico ico-xl') }}<strong>الأمان و Passkeys</strong><span>توثيق الهاتف ومفاتيح الدخول</span></a>
+    <a class="tile" href="{{ url_for('backup_page') }}">{{ icon('backup', 'ico ico-xl') }}<strong>نسخ احتياطي</strong><span>تصدير واستيراد</span></a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/settings.js') }}"></script>{% endblock %}

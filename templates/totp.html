@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}رموز TOTP{% endblock %}
+{% block content %}
+<h1 class="page-title">رموز التحقق الثنائي (TOTP)</h1>
+<p class="page-sub">احفظ أسرار Google Authenticator هنا، والأرقام تتجدد كل 30 ثانية. الأسرار مشفّرة بنفس مفتاح الخزنة.</p>
+
+{% if items %}
+<div class="grid" id="totp-list">
+  {% for t in items %}
+  <article class="card entry totp-item" data-url="{{ url_for('totp_code', item_id=t.id) }}">
+    <div class="entry-head"><h3>{{ t.issuer }}</h3><span class="chip ltr">{{ t.account }}</span></div>
+    <div class="field-line"><span class="val totp-code" dir="ltr">------</span>
+      <button class="btn btn-ghost btn-sm" data-copy type="button">نسخ</button></div>
+    <div class="meter"><span class="totp-bar"></span></div>
+    <div class="entry-actions">
+      <form method="post" action="{{ url_for('totp_delete', item_id=t.id) }}" data-confirm="تحذف رمز {{ t.issuer }}؟ تأكد أن عندك طريقة دخول بديلة.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-danger btn-sm" type="submit">حذف</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty">ما كو رموز بعد. أضف أول واحد من النموذج تحت.</div>
+{% endif %}
+
+<div class="card wide-form gap-top">
+  <h3 class="flush">إضافة رمز جديد</h3>
+  <form method="post" action="{{ url_for('totp_add') }}" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="uri">رابط otpauth:// (إن وجد)</label>
+    <input class="ltr" type="text" id="uri" name="uri" placeholder="otpauth://totp/...">
+    <div class="divider">أو</div>
+    <label for="issuer">اسم الخدمة</label>
+    <input type="text" id="issuer" name="issuer" maxlength="120">
+    <label for="account">الحساب (اختياري)</label>
+    <input class="ltr" type="text" id="account" name="account" maxlength="120">
+    <label for="secret">السر (Base32)</label>
+    <input class="ltr" type="text" id="secret" name="secret" placeholder="JBSW Y3DP EHPK 3PXP">
+    <div class="form-actions"><button class="btn btn-primary" type="submit">إضافة</button></div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/totp.js') }}"></script>{% endblock %}

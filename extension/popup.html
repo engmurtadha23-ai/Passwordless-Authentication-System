@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><img src="icons/icon-48.png" alt="" width="28" height="28"><strong>Passwordless Auth</strong></header>
+
+  <section id="setup" hidden>
+    <p class="hint">اربط الإضافة بحسابك: من الموقع افتح <b>الإعدادات ← إضافة Chrome</b> وأنشئ توكن ربط.</p>
+    <label for="server">عنوان الموقع</label>
+    <input id="server" class="ltr" type="url" value="http://localhost:5000" placeholder="https://passwordlessauth.pythonanywhere.com">
+    <label for="token">توكن الربط</label>
+    <input id="token" class="ltr" type="password" placeholder="pmx_...">
+    <button id="save" type="button" class="primary">ربط</button>
+  </section>
+
+  <section id="main" hidden>
+    <p id="site" class="hint ltr"></p>
+    <ul id="items"></ul>
+    <p id="empty" class="hint" hidden>ما اكو سجل مطابق لهذا الموقع. أضف «نطاق الموقع» للسجل بالموقع الرئيسي.</p>
+    <button id="unlink" type="button" class="link">فصل الإضافة عن الحساب</button>
+  </section>
+
+  <p id="msg" class="msg" role="status"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

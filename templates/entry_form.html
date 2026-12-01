@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'إضافة كلمة مرور' if mode == 'add' else 'تعديل كلمة مرور' }}{% endblock %}
+{% block content %}
+<div class="card wide-form">
+  <h1 class="page-title">{{ 'إضافة كلمة مرور' if mode == 'add' else 'تعديل كلمة مرور' }}</h1>
+  <p class="page-sub">{{ 'ستُحفظ كلمة المرور مشفّرة.' if mode == 'add' else 'اترك حقل كلمة المرور فارغاً إذا ما تريد تغييرها.' }}</p>
+
+  <form method="post" autocomplete="off"
+        action="{{ url_for('add_password') if mode == 'add' else url_for('edit_password', entry_id=entry_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="site_name">اسم الموقع / التطبيق</label>
+    <input type="text" id="site_name" name="site_name" value="{{ entry.site_name if entry.site_name is defined else '' }}" required maxlength="120">
+
+    <label for="site_username">اسم المستخدم أو البريد</label>
+    <input class="ltr" type="text" id="site_username" name="site_username" value="{{ entry.site_username if entry.site_username is defined else '' }}" required maxlength="120">
+
+    <label for="site_url">نطاق الموقع (اختياري، لإضافة Chrome)</label>
+    <input class="ltr" type="text" id="site_url" name="site_url" value="{{ entry.site_url if entry.site_url else '' }}" maxlength="255" placeholder="github.com">
+
+    <label for="category">التصنيف</label>
+    <select id="category" name="category">
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if entry.category == c }}>{{ c }}</option>{% endfor %}
+    </select>
+
+    <label for="password">كلمة المرور</label>
+    <div class="input-row">
+      <input class="ltr" type="password" id="password" name="password" {{ 'required' if mode == 'add' }} data-strength-for="entry-meter">
+      <button type="button" class="btn btn-ghost" data-toggle-target="password">إظهار</button>
+    </div>
+    <div class="meter"><span id="entry-meter"></span></div>
+    <div class="meter-label" id="entry-meter-label"></div>
+
+    <div class="generator">
+      <h4>مولّد كلمات المرور</h4>
+      <label for="gen-length">الطول: <b id="gen-length-value">16</b></label>
+      <input type="range" id="gen-length" min="8" max="64" value="16">
+      <div class="gen-options">
+        <label><input type="checkbox" id="gen-upper" checked> أحرف كبيرة</label>
+        <label><input type="checkbox" id="gen-lower" checked> أحرف صغيرة</label>
+        <label><input type="checkbox" id="gen-digits" checked> أرقام</label>
+        <label><input type="checkbox" id="gen-symbols" checked> رموز</label>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="gen-btn">توليد كلمة مرور</button>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">حفظ</button>
+      <a class="btn btn-ghost" href="{{ url_for('vault') }}">إلغاء</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/strength.js') }}"></script>
+<script src="{{ url_for('static', filename='js/passgen.js') }}"></script>
+{% endblock %}
