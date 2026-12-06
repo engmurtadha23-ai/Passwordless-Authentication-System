@@ -129,9 +129,24 @@
 <div class="card sec-block">
   <h3>روابط سريعة</h3>
   <div class="tiles tiles-sm">
-    <a class="tile" href="{{ url_for('security') }}">{{ icon('key', 'ico ico-xl') }}<strong>الأمان و Passkeys</strong><span>توثيق الهاتف ومفاتيح الدخول</span></a>
-    <a class="tile" href="{{ url_for('backup_page') }}">{{ icon('backup', 'ico ico-xl') }}<strong>نسخ احتياطي</strong><span>تصدير واستيراد</span></a>
+    <a class="tile" href="{{ url_for('security') }}"><img class="i3d" src="{{ url_for('static', filename='img/icons3d/key.svg') }}" alt="" width="132" height="132" loading="lazy"><strong>الأمان و Passkeys</strong><span>توثيق الهاتف ومفاتيح الدخول</span></a>
+    <a class="tile" href="{{ url_for('backup_page') }}"><img class="i3d" src="{{ url_for('static', filename='img/icons3d/backup.svg') }}" alt="" width="132" height="132" loading="lazy"><strong>نسخ احتياطي</strong><span>تصدير واستيراد</span></a>
   </div>
+</div>
+<div class="card sec-block danger-zone">
+  <img class="i3d i3d-sm" src="{{ url_for('static', filename='img/icons3d/trash.svg') }}" alt="" width="96" height="96" loading="lazy">
+  <h3>حذف الحساب نهائياً</h3>
+  <p class="hint">يحذف حسابك وكل كلمات المرور والرموز والـ Passkeys والصورة والسجل. <strong>ما يمكن التراجع</strong>. إذا تريد نسخة، اعمل نسخاً احتياطياً قبل.</p>
+  <form method="post" action="{{ url_for('settings_delete_account') }}" data-confirm="تأكيد أخير: حذف الحساب وكل بياناته نهائياً؟">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="del-user">اكتب اسم المستخدم <span class="ltr">({{ user.username }})</span> للتأكيد</label>
+    <input id="del-user" type="text" name="confirm_username" class="ltr" autocomplete="off" required>
+    {% if user.password_login_enabled %}
+    <label for="del-pw">كلمة المرور الرئيسية</label>
+    <input id="del-pw" type="password" name="current_password" autocomplete="current-password" required>
+    {% endif %}
+    <div class="form-actions"><button class="btn btn-danger" type="submit">حذف الحساب نهائياً</button></div>
+  </form>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/settings.js') }}"></script>{% endblock %}

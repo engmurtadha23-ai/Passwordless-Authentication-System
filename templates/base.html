@@ -50,7 +50,7 @@
         <img src="{{ url_for('avatar', user_id=user.id) }}?v={{ user.avatar_v or 0 }}" alt="" width="40" height="40">
         <span class="side-user-text"><strong>{{ user.display_name or user.username }}</strong><small>الإعدادات</small></span>
       </a>
-      <form id="logout-form" method="post" action="{{ url_for('logout') }}">
+      <form id="logout-form" method="post" action="{{ url_for('logout') }}"{% if has_vault_data() %} data-backup-ask="1"{% endif %}>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="side-out" title="خروج ({{ user.username }})" aria-label="خروج">{{ icon('out') }}<span>خروج</span></button>
       </form>
@@ -58,6 +58,17 @@
   </aside>
   {% endif %}
 
+  {% if user and has_vault_data() %}
+  <dialog id="logout-ask" class="ask-dialog" aria-labelledby="logout-ask-title">
+    <h3 id="logout-ask-title">تريد تاخذ نسخة احتياطية قبل ما تطلع؟</h3>
+    <p class="hint">النسخة تحفظ كلمات مرورك ورموز TOTP بملف مشفّر، وتختار وين تحفظه.</p>
+    <div class="ask-actions">
+      <a class="btn btn-primary" href="{{ url_for('backup_page', after='logout') }}">أخذ نسخة احتياطية</a>
+      <button type="button" class="btn btn-ghost" data-ask="logout">خروج بدون نسخة</button>
+      <button type="button" class="btn btn-ghost" data-ask="cancel">إلغاء</button>
+    </div>
+  </dialog>
+  {% endif %}
   <div class="main">
     {% block deco %}{% endblock %}
     <header class="top">
@@ -115,7 +126,7 @@
 </div>
 
   <script src="{{ url_for('static', filename='js/common.js') }}"></script>
-  {% if user %}<script src="{{ url_for('static', filename='js/autolock.js') }}"></script>{% endif %}
+  {% if user %}<script src="{{ url_for('static', filename='js/autolock.js') }}"></script><script src="{{ url_for('static', filename='js/logout-ask.js') }}"></script>{% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

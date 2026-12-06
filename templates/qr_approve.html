@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}الموافقة على الدخول{% endblock %}
+{% block content %}
+{% if not row %}
+<div class="card empty share-box">
+  <h3>الطلب غير صالح</h3>
+  <p>انتهت صلاحية الرمز أو استُعمل قبل. اطلب رمزاً جديداً من شاشة الكمبيوتر.</p>
+</div>
+{% else %}
+<div class="card sec-block share-box" id="qr-approve" data-token="{{ token }}" data-passkey="{{ 1 if has_passkey else 0 }}"
+     data-msg-done="تمت الموافقة. الكمبيوتر راح يدخل خلال ثواني، وتكدر تسكّر هالصفحة." data-msg-denied="تم رفض الطلب."
+     data-msg-code="اكتب الرقم المكوّن من خانتين.">
+  <span class="card-badge">{{ icon('qr') }}</span>
+  <h1 class="page-title">جهاز يطلب الدخول لحسابك</h1>
+  <table class="qr-info">
+    <tr><th>الجهاز</th><td>{{ row.device }}</td></tr>
+    <tr><th>العنوان (IP)</th><td class="ltr">{{ row.ip }}</td></tr>
+    <tr><th>الوقت</th><td class="ltr">{{ when|iraq_time }}</td></tr>
+  </table>
+  <div class="flash error">وافق فقط إذا أنت اللي تفتح الموقع هسه على هذا الجهاز. إذا أحد طلب منك تمسح الرمز، ارفض.</div>
+  <div id="qr-msg" class="flash hidden" role="status" aria-live="polite"></div>
+  <div id="qr-step-code">
+    <label for="qr-code">اكتب الرقم الظاهر على شاشة الكمبيوتر</label>
+    <input id="qr-code" class="ltr qr-code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off">
+  </div>
+  <div id="qr-step-pass" class="hidden">
+    <label for="qr-pass">كلمة المرور الرئيسية</label>
+    <input id="qr-pass" class="ltr" type="password" autocomplete="current-password">
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="button" id="qr-approve-btn">{% if has_passkey %}{{ icon('fingerprint') }}<span>تأكيد بالبصمة أو الوجه والموافقة</span>{% else %}<span>موافقة</span>{% endif %}</button>
+    <button class="btn btn-ghost" type="button" id="qr-deny-btn">رفض</button>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/webauthn.js') }}"></script><script src="{{ url_for('static', filename='js/qr-approve.js') }}"></script>{% endblock %}

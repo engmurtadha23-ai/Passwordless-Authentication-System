@@ -9,8 +9,10 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from config import DATA_DIR
 from contact import validate_contact
+from extras import score_level, security_score
 from security import RateLimiter
-from database import ActivityLog, ExtToken, Password, TotpItem, UserSession, close_session, utc_now, User, ZkEntry, db
+from database import (ActivityLog, Credential, ExtToken, Password, PhoneOtp, RecoveryCode, QrLogin, SharedSecret, TotpItem, UserSession,
+                      ZkEntry, ZkVault, ZkWrap, close_session, utc_now, User, db)
 
 AVATAR_DIR = os.path.join(DATA_DIR, 'avatars')
 AVATAR_SIZE = 256
@@ -75,7 +77,12 @@ def init_account(app, deps):
             flash('تنبيه: قُفل الدخول بكلمة المرور على حسابك مؤقتاً بعد محاولات فاشلة كثيرة. '
                   'راجع سجل النشاط، وغيّر كلمة المرور إذا لم تكن أنت.', 'error')
             session['lock_seen'] = lock.id
-        return render_template('dashboard.html', counts=counts)
+        score, factors = security_score(user, deps.safe_decrypt, utc_now())
+        level, tone = score_level(score)
+        todo = [f for f in factors if f[1] < f[2]]
+        todo.sort(key=lambda f: f[1] - f[2])
+        return render_template('dashboard.html', counts=counts, score=score, level=level, tone=tone,
+                               ring=min(100, int(round(score / 5.0)) * 5), todo=todo[:3])
 
     pw_limiter = RateLimiter(max_attempts=5, window_seconds=300)
 
@@ -118,6 +125,39 @@ def init_account(app, deps):
         deps.log_activity(user.id, 'account_locked', 'manual')
         flash('تم قفل الدخول بكلمة المرور مؤقتاً وإنهاء كل الجلسات الأخرى.', 'success')
         return redirect(url_for('settings'))
+
+    @app.route('/settings/delete-account', methods=['POST'])
+    @deps.login_required
+    def settings_delete_account():
+        # حذف نهائي لا رجعة فيه: يتطلب كتابة اسم المستخدم (+ كلمة المرور إذا مفعّلة)
+        user = deps.current_user()
+        key = f'del{user.id}'
+        typed = (request.form.get('confirm_username') or '').strip()
+        if pw_limiter.is_blocked(key):
+            flash('محاولات كثيرة. حاول بعد قليل.', 'error')
+            return redirect(url_for('settings'))
+        if typed != user.username:
+            pw_limiter.record(key)
+            flash('اسم المستخدم المكتوب غير مطابق. ما انحذف شي.', 'error')
+            return redirect(url_for('settings'))
+        if user.password_login_enabled and not deps.verify_master(request.form.get('current_password', ''), user.master_password_hash):
+            pw_limiter.record(key)
+            flash('كلمة المرور غير صحيحة. ما انحذف شي.', 'error')
+            return redirect(url_for('settings'))
+        uid = user.id
+        close_session()
+        for model in (Password, TotpItem, ZkEntry, ZkWrap, ZkVault, Credential, RecoveryCode, PhoneOtp,
+                      ExtToken, UserSession, SharedSecret, QrLogin, ActivityLog):
+            model.query.filter_by(user_id=uid).delete()
+        db.session.delete(User.query.get(uid))
+        db.session.commit()
+        try:
+            os.remove(avatar_path(uid))
+        except OSError:
+            pass
+        session.clear()
+        flash('تم حذف الحساب وكل بياناته نهائياً.', 'success')
+        return redirect(url_for('home'))
 
     @app.route('/settings/password', methods=['POST'])
     @deps.login_required

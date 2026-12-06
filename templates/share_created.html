@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}رابط المشاركة{% endblock %}
+{% block content %}
+<h1 class="page-title">تم إنشاء الرابط</h1>
+<p class="page-sub">انسخه الحين، لأنه يظهر مرة وحدة فقط.</p>
+<div class="card sec-block">
+  <h3>{{ entry.site_name }}</h3>
+  <label for="share-link">رابط المشاركة (صالح {{ hours }} ساعة ولمرة واحدة)</label>
+  <input id="share-link" class="ltr" type="text" value="{{ link }}" readonly>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="button" data-copy="#share-link">نسخ الرابط</button>
+    <a class="btn btn-ghost" href="{{ url_for('shares_page') }}">روابط المشاركة</a>
+  </div>
+  <p class="hint">تكدر تلغي الرابط بأي وقت من صفحة روابط المشاركة قبل ما ينفتح.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/share.js') }}"></script>{% endblock %}

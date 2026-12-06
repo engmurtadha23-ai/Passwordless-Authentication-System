@@ -27,12 +27,17 @@ class User(db.Model):
     locked_until = db.Column(db.DateTime)               # قفل مؤقت للدخول بكلمة المرور
     lock_attempts = db.Column(db.Integer)               # عدد المحاولات قبل القفل (اختياري لكل حساب)
     lock_minutes = db.Column(db.Integer)                # مدة القفل بالدقائق (اختياري لكل حساب)
+    biometric_login = db.Column(db.Boolean, default=True)   # تفعيل/إيقاف الدخول بالبصمة/الوجه (Passkey) دون حذفه
     created_at = db.Column(db.DateTime, default=utc_now)
 
     passwords = db.relationship('Password', backref='owner', lazy=True)
     activities = db.relationship('ActivityLog', backref='user', lazy=True)
     credentials = db.relationship('Credential', backref='owner', lazy=True, cascade='all, delete-orphan')
     recovery_codes = db.relationship('RecoveryCode', backref='user', lazy=True, cascade='all, delete-orphan')
+
+    @property
+    def biometric_enabled(self):
+        return self.biometric_login is not False
 
     @property
     def password_login_enabled(self):
@@ -163,6 +168,34 @@ def close_session(keep_current=False):
     elif sid:
         UserSession.query.filter_by(sid=sid).delete()
     db.session.commit()
+
+
+class QrLogin(db.Model):
+    """طلب دخول بـ QR: الكمبيوتر يطلب، والموبايل (المسجّل دخوله) يوافق. نخزّن بصمات الأسرار فقط."""
+    id = db.Column(db.Integer, primary_key=True)
+    poll_hash = db.Column(db.String(64), unique=True, nullable=False)      # سر الكمبيوتر (لا يظهر في الـ QR)
+    approve_hash = db.Column(db.String(64), unique=True, nullable=False)   # رمز الـ QR (للموافقة فقط)
+    code = db.Column(db.String(2), nullable=False)                         # رقم التأكيد المعروض على الكمبيوتر
+    status = db.Column(db.String(10), default='pending', nullable=False)   # pending/approved/used/denied
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), index=True)
+    device = db.Column(db.String(120), default='')
+    ip = db.Column(db.String(64), default='')
+    attempts = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=utc_now)
+    expires_at = db.Column(db.DateTime, nullable=False)
+
+
+class SharedSecret(db.Model):
+    """رابط مشاركة كلمة مرور لمرة واحدة. نخزّن بصمة الرابط فقط، وكلمة المرور تبقى مشفّرة حتى تُعرض."""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    token_hash = db.Column(db.String(64), unique=True, nullable=False)
+    site_name = db.Column(db.String(120), nullable=False)
+    site_username = db.Column(db.String(120), default='')
+    encrypted_password = db.Column(db.Text, default='')   # يُمسح فور العرض الأول
+    expires_at = db.Column(db.DateTime, nullable=False)
+    viewed_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=utc_now)
 
 
 class ExtToken(db.Model):

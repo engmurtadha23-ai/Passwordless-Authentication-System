@@ -9,6 +9,27 @@
 <p class="hint">الأجهزة المسجّلة دخول لحسابك: <a href="{{ url_for('sessions_page') }}">إدارة الأجهزة</a>.</p>
 <p class="hint">لتعديل الإيميل والهاتف والاسم والصورة: <a href="{{ url_for('settings') }}">الإعدادات</a>.</p>
 
+<div class="card sec-block bio-card">
+  <h3>الدخول بالبصمة أو الوجه
+    {% if user.biometric_enabled %}<span class="tag ok">مفعّل</span>{% else %}<span class="tag">موقوف</span>{% endif %}</h3>
+  <p class="hint">يستعمل بصمة الإصبع أو الوجه أو PIN الموجود بجهازك (Windows Hello، Face ID، فتح الوجه). الوجه والبصمة ما تنرسل للخادم ولا تنخزن، تبقى بجهازك.</p>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="button" id="pk-add-device" data-platform="1" data-pk-need>{{ icon('fingerprint') }}<span>إضافة بصمة/وجه هذا الجهاز</span></button>
+    <form method="post" action="{{ url_for('biometric_toggle') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if user.biometric_enabled %}
+      <input type="hidden" name="enable" value="0">
+      <button class="btn btn-ghost" type="submit" data-confirm="توقف الدخول بالبصمة/الوجه؟ الـ Passkeys تبقى محفوظة وتقدر ترجّعه.">إيقاف مؤقت</button>
+      {% else %}
+      <input type="hidden" name="enable" value="1">
+      <button class="btn btn-ghost" type="submit">تفعيل</button>
+      {% endif %}
+    </form>
+  </div>
+  {% if not credentials %}<p class="hint">ما عندك بصمة أو وجه مضاف. اضغط الزر أعلاه (يصلح للحسابات القديمة والجديدة).</p>{% endif %}
+  {% if not user.password_login_enabled %}<p class="hint">حسابك بدون كلمة مرور، فالدخول بالبصمة ما يتوقف حتى ما تنقفل.</p>{% endif %}
+</div>
+
 <div class="card sec-block">
   <h3>توثيق الرقم عبر واتساب
     {% if user.phone_verified %}<span class="tag ok">موثّق</span>
@@ -57,7 +78,7 @@
     </table>
   </div>
   {% else %}
-  <p class="hint">ما عندك Passkey بعد. أضف واحد حتى تدخل ببصمة أو PIN بدون كلمة مرور.</p>
+  <p class="hint">ما عندك Passkey بعد. أضف واحد حتى تدخل ببصمة الإصبع أو الوجه أو PIN بدون كلمة مرور.</p>
   {% endif %}
 
   <div class="input-row add-row">

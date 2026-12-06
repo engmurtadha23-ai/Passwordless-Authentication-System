@@ -14,14 +14,28 @@
 <div class="card narrow auth-card">
   <span class="card-badge">{{ icon('in') }}</span>
   <h1 class="page-title">تسجيل الدخول</h1>
-  <p class="page-sub">ادخل بدون كلمة مرور: بصمة أو PIN الجهاز.</p>
+  <p class="page-sub">ادخل بدون كلمة مرور: بصمة الإصبع أو الوجه أو PIN الجهاز.</p>
 
   <div id="pk-message" class="flash hidden"></div>
 
   <button class="btn btn-primary btn-block btn-lg" type="button" id="pk-login" data-pk-need>
-    {{ icon('fingerprint') }}<span>الدخول بـ Passkey (بصمة / PIN)</span>
+    {{ icon('fingerprint') }}<span>الدخول بـ Passkey (بصمة / وجه / PIN)</span>
   </button>
   <p class="hint center">ما تحتاج تكتب اسم مستخدم ولا كلمة مرور.</p>
+
+  <button class="btn btn-ghost btn-block" type="button" id="qr-start" data-msg-fail="تعذّر إنشاء الرمز. حاول مرة ثانية." data-msg-expired="انتهت صلاحية الرمز." data-msg-denied="تم رفض الطلب من الموبايل.">
+    {{ icon('qr') }}<span>الدخول بـ QR من الموبايل</span>
+  </button>
+  <div id="qr-panel" class="qr-panel hidden" aria-live="polite">
+    <div id="qr-box" class="qr-box" role="img" aria-label="رمز QR لتسجيل الدخول"></div>
+    <div class="qr-num ltr" id="qr-num" aria-label="رقم التأكيد"></div>
+    <ol class="qr-steps">
+      <li>افتح الموقع بموبايلك (وأنت مسجّل دخول) وامسح الرمز بالكاميرا.</li>
+      <li>اكتب هذا الرقم على الموبايل وأكّد بالبصمة أو الوجه.</li>
+    </ol>
+    <p class="hint center"><span id="qr-status">بانتظار الموبايل...</span> <span class="ltr" id="qr-timer"></span></p>
+    <button class="btn btn-ghost btn-sm" type="button" id="qr-cancel">إلغاء</button>
+  </div>
 
   <div class="divider"><span>أو</span></div>
 
@@ -43,4 +57,4 @@
   </p>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/webauthn.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/webauthn.js') }}"></script><script src="{{ url_for('static', filename='js/qr-login.js') }}"></script>{% endblock %}

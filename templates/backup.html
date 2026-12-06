@@ -1,17 +1,30 @@
 {% extends 'base.html' %}
 {% block title %}نسخ احتياطي{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/backup.js') }}"></script>{% endblock %}
 {% block content %}
 <h1 class="page-title">نسخة احتياطية مشفّرة</h1>
 <p class="page-sub">صدّر الخزنة كلها (كلمات المرور + رموز TOTP) بملف مشفّر بكلمة سر تختارها، واستورده بأي حساب.</p>
 
+{% if request.args.get('after') == 'logout' %}
+<div class="flash info">أنت بطريقك لتسجيل الخروج. خذ النسخة أول، وبعدها اضغط «إكمال الخروج».</div>
+{% endif %}
+
 <div class="card wide-form sec-block">
   <h3>تصدير</h3>
-  <form method="post" action="{{ url_for('backup_export') }}" autocomplete="off">
+  <form id="export-form" method="post" action="{{ url_for('backup_export') }}" autocomplete="off"
+        data-msg-saved="تم حفظ النسخة بنجاح." data-msg-cancel="ألغيت الحفظ. ما انحفظ ملف." data-msg-error="تعذّر إنشاء النسخة. تأكد من كلمة السر وحاول مرة ثانية."
+        data-msg-pick="اضغط الزر لاختيار مكان الحفظ.">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="exp-pass">كلمة سر النسخة ({{ min_len }} أحرف على الأقل)</label>
     <input type="password" id="exp-pass" name="backup_password" minlength="{{ min_len }}" required>
     <p class="hint">لا يمكن فتح الملف بدونها، ولا نستطيع استرجاعها إذا نسيتها. لا تستخدم كلمة مرور حسابك.</p>
-    <div class="form-actions"><button class="btn btn-primary" type="submit">تنزيل النسخة</button></div>
+    <p class="hint" id="save-hint">بمتصفح Chrome أو Edge على الكمبيوتر تختار المجلد واسم الملف. غيرهم يحفظ الملف بمجلد التنزيلات.</p>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ النسخة...</button>
+      <button class="btn btn-primary hidden" type="button" id="pick-save">اختيار مكان الحفظ</button></div>
+    <div id="backup-status" class="flash hidden" role="status" aria-live="polite"></div>
+    <div id="after-logout" class="form-actions hidden">
+      <button class="btn btn-primary" type="button" data-ask="finish-logout">إكمال الخروج</button>
+    </div>
   </form>
 </div>
 

@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from breach import check_password_breach
 from config import DATABASE_PATH, FLASK_SECRET_PATH
 from werkzeug.middleware.proxy_fix import ProxyFix
-from database import ActivityLog, Password, User, UserSession, close_session, db, open_session, utc_now
+from database import ActivityLog, Password, TotpItem, User, UserSession, close_session, db, open_session, utc_now
 from encryption import encrypt_password, safe_decrypt
 from contact import validate_contact
 from health import analyze
@@ -25,6 +25,8 @@ from phone_verify import init_phone_verify
 from zk import init_zk
 from account import init_account
 from extension_api import init_extension
+from extras import init_extras
+from qr_login import init_qr_login
 from i18n import init_i18n
 
 APP_NAME = 'Passwordless Authentication System'
@@ -59,6 +61,15 @@ ACTION_LABELS = {
     'new_device': ('دخول من جهاز جديد', 'bad'),
     'totp_add': ('إضافة رمز TOTP', 'good'),
     'totp_delete': ('حذف رمز TOTP', 'bad'),
+    'biometric_on': ('تفعيل الدخول بالبصمة/الوجه', 'good'),
+    'biometric_off': ('إيقاف الدخول بالبصمة/الوجه', 'warn'),
+    'login_qr': ('دخول بـ QR من جهاز آخر', 'good'),
+    'qr_approve': ('وافقت على دخول جهاز بـ QR', 'neutral'),
+    'qr_deny': ('رفضت دخول جهاز بـ QR', 'neutral'),
+    'share_create': ('إنشاء رابط مشاركة كلمة مرور', 'neutral'),
+    'share_view': ('فتح رابط مشاركة (استُهلك)', 'good'),
+    'share_revoke': ('إلغاء رابط مشاركة', 'neutral'),
+    'activity_export': ('تصدير سجل النشاط', 'neutral'),
     'backup_export': ('تصدير نسخة احتياطية', 'neutral'),
     'backup_import': ('استيراد نسخة احتياطية', 'neutral'),
     'zk_enable': ('تفعيل الخزنة الآمنة', 'good'),
@@ -128,7 +139,7 @@ def ensure_schema():
                 default = " DEFAULT 'عام'"
             elif column.name == 'details':
                 default = " DEFAULT ''"
-            elif column.name == 'has_password':
+            elif column.name in ('has_password', 'biometric_login'):
                 default = ' DEFAULT 1'
             elif column.name in ('phone_verified', 'avatar_v', 'failed_logins'):
                 default = ' DEFAULT 0'
@@ -229,12 +240,20 @@ def iraq_time(value):
     return value.replace(tzinfo=timezone.utc).astimezone(IRAQ_TZ).strftime('%Y-%m-%d  %I:%M %p')
 
 
+def has_vault_data():
+    """هل عند المستخدم شي يستحق النسخ الاحتياطي؟ (يُستدعى من القالب عند الحاجة فقط)"""
+    user = current_user()
+    if not user:
+        return False
+    return bool(Password.query.filter_by(user_id=user.id).first() or TotpItem.query.filter_by(user_id=user.id).first())
+
+
 @app.context_processor
 def inject_globals():
     elapsed = 0
     if 'user_id' in session:
         elapsed = max(0, int(time.time()) - session.setdefault('login_at', int(time.time())))
-    return dict(csrf_token=csrf_token, app_name=APP_NAME, user=current_user(),
+    return dict(csrf_token=csrf_token, app_name=APP_NAME, user=current_user(), has_vault_data=has_vault_data,
                 session_minutes=SESSION_MINUTES, session_elapsed=elapsed, now_utc=utc_now())
 
 
@@ -303,6 +322,19 @@ def manifest():
     }
     response = jsonify(data)
     response.mimetype = 'application/manifest+json'
+    return response
+
+
+@app.route('/sw.js')
+def service_worker():
+    # Service Worker بسيط يمرّر الطلبات للشبكة فقط (بدون كاش) ليصبح الموقع قابلاً للتثبيت كتطبيق
+    js = ("self.addEventListener('install',function(){self.skipWaiting();});"
+          "self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim());});"
+          "self.addEventListener('fetch',function(e){e.respondWith(fetch(e.request));});")
+    response = app.response_class(js)
+    response.mimetype = 'application/javascript'
+    response.headers['Cache-Control'] = 'no-cache'
+    response.headers['Service-Worker-Allowed'] = '/'
     return response
 
 
@@ -610,7 +642,13 @@ init_phone_verify(app, SimpleNamespace(
 init_i18n(app)
 init_account(app, SimpleNamespace(
     login_required=login_required, current_user=current_user, log_activity=log_activity,
-    hash_master=hash_master, verify_master=verify_master))
+    hash_master=hash_master, verify_master=verify_master, safe_decrypt=safe_decrypt))
+init_qr_login(app, SimpleNamespace(
+    login_required=login_required, current_user=current_user, log_activity=log_activity,
+    verify_master=verify_master, client_ip=client_ip, device_label=device_label))
+init_extras(app, SimpleNamespace(
+    login_required=login_required, current_user=current_user, log_activity=log_activity,
+    safe_decrypt=safe_decrypt, action_labels=ACTION_LABELS))
 init_extension(app, SimpleNamespace(
     login_required=login_required, current_user=current_user, log_activity=log_activity,
     safe_decrypt=safe_decrypt, device_label=device_label))

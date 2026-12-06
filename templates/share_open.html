@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}كلمة مرور مشاركة معك{% endblock %}
+{% block content %}
+<div class="card sec-block share-box">
+  <h3>شخص شاركك كلمة مرور</h3>
+  <p>الموقع: <strong>{{ row.site_name }}</strong></p>
+  <div class="flash info">تنعرض مرة وحدة فقط. بعد ما تضغط الزر ما تقدر ترجع تشوفها، فجهّز مكان تنسخها فيه.</div>
+  <form method="post" action="{{ url_for('share_reveal', token=token) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary" type="submit">اعرض كلمة المرور</button>
+  </form>
+</div>
+{% endblock %}

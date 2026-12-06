@@ -59,4 +59,7 @@
     input.type = show ? 'text' : 'password';
     btn.textContent = show ? 'إخفاء' : 'إظهار';
   });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  }
 })();

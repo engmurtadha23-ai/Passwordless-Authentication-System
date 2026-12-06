@@ -10,7 +10,7 @@
   </div>
   <img class="hero-logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="شعار المشروع" width="150" height="150">
   <h1>ادخل بدون كلمة مرور</h1>
-  <p>نظام مصادقة بدون كلمة مرور بالبصمة أو PIN الجهاز (Passkeys)، ومعه خزنة مشفّرة لكلمات المرور اللي لسا تحتاجها.</p>
+  <p>نظام مصادقة بدون كلمة مرور ببصمة الإصبع أو الوجه أو PIN الجهاز (Passkeys)، ومعه خزنة مشفّرة لكلمات المرور اللي لسا تحتاجها.</p>
   <div class="actions">
     <a class="btn btn-primary btn-lg btn-icon" href="{{ url_for('signup') }}"><span>ابدأ الآن</span>{{ icon('next') }}</a>
     <a class="btn btn-ghost btn-lg btn-icon" href="{{ url_for('login') }}"><span>تسجيل الدخول</span>{{ icon('in') }}</a>
@@ -18,10 +18,10 @@
 </section>
 
 <section class="features features-pro" id="features">
-  <div class="feature"><span class="f-icon">{{ icon('key') }}</span><h3>Passkeys (WebAuthn)</h3><p>المفتاح الخاص يبقى بجهازك ولا يُرسل للخادم، فلا شي يتسرّب أو يُخمَّن.</p></div>
-  <div class="feature"><span class="f-icon">{{ icon('refresh') }}</span><h3>رموز استرجاع</h3><p>8 رموز لمرة وحدة تحميك من ضياع الجهاز، وتُخزَّن مشفّرة بالتجزئة فقط.</p></div>
-  <div class="feature"><span class="f-icon">{{ icon('zk') }}</span><h3>خزنة مشفّرة</h3><p>كلمات مرور المواقع الأخرى محفوظة بتشفير AES وتُعرض عند الطلب فقط.</p></div>
-  <div class="feature"><span class="f-icon">{{ icon('health') }}</span><h3>فحص التسريبات</h3><p>نتأكد إذا كلمة مرور ظهرت بتسريبات عالمية دون كشفها.</p></div>
+  <div class="feature"><span class="f-icon"><img class="i3d" src="{{ url_for('static', filename='img/icons3d/key.svg') }}" alt="" width="120" height="120" loading="lazy"></span><h3>Passkeys (WebAuthn)</h3><p>المفتاح الخاص يبقى بجهازك ولا يُرسل للخادم، فلا شي يتسرّب أو يُخمَّن.</p></div>
+  <div class="feature"><span class="f-icon"><img class="i3d" src="{{ url_for('static', filename='img/icons3d/refresh.svg') }}" alt="" width="120" height="120" loading="lazy"></span><h3>رموز استرجاع</h3><p>8 رموز لمرة وحدة تحميك من ضياع الجهاز، وتُخزَّن مشفّرة بالتجزئة فقط.</p></div>
+  <div class="feature"><span class="f-icon"><img class="i3d" src="{{ url_for('static', filename='img/icons3d/zk.svg') }}" alt="" width="120" height="120" loading="lazy"></span><h3>خزنة مشفّرة</h3><p>كلمات مرور المواقع الأخرى محفوظة بتشفير AES وتُعرض عند الطلب فقط.</p></div>
+  <div class="feature"><span class="f-icon"><img class="i3d" src="{{ url_for('static', filename='img/icons3d/health.svg') }}" alt="" width="120" height="120" loading="lazy"></span><h3>فحص التسريبات</h3><p>نتأكد إذا كلمة مرور ظهرت بتسريبات عالمية دون كشفها.</p></div>
 </section>
 
 <p class="credit">تطوير فريق VORTEX</p>

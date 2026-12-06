@@ -17,7 +17,7 @@ from webauthn import (base64url_to_bytes, generate_authentication_options, gener
                       options_to_json, verify_authentication_response, verify_registration_response)
 from webauthn.helpers import bytes_to_base64url
 from webauthn.helpers.exceptions import InvalidAuthenticationResponse, InvalidRegistrationResponse
-from webauthn.helpers.structs import (AuthenticatorSelectionCriteria, PublicKeyCredentialDescriptor,
+from webauthn.helpers.structs import (AuthenticatorAttachment, AuthenticatorSelectionCriteria, PublicKeyCredentialDescriptor,
                                       ResidentKeyRequirement, UserVerificationRequirement)
 
 from database import Credential, RecoveryCode, User, db, open_session, utc_now
@@ -95,8 +95,10 @@ def init_passkeys(app, deps):
         session['login_at'] = int(time.time())
         open_session(user.id, deps.device_label())
 
-    def selection():
+    def selection(platform=False):
+        # platform=True: نطلب مصادقاً مدمجاً بهذا الجهاز (Windows Hello: وجه/بصمة، Face ID، فتح الوجه)
         return AuthenticatorSelectionCriteria(
+            authenticator_attachment=AuthenticatorAttachment.PLATFORM if platform else None,
             resident_key=ResidentKeyRequirement.REQUIRED,
             user_verification=UserVerificationRequirement.REQUIRED)
 
@@ -164,9 +166,10 @@ def init_passkeys(app, deps):
     @deps.login_required
     def passkey_add_options():
         user = deps.current_user()
+        platform = bool((request.get_json(silent=True) or {}).get('platform'))
         options = generate_registration_options(
             rp_id=RP_ID, rp_name=RP_NAME, user_name=user.username, user_display_name=user.username,
-            user_id=user_handle(secret(), user.username), authenticator_selection=selection(),
+            user_id=user_handle(secret(), user.username), authenticator_selection=selection(platform),
             exclude_credentials=[PublicKeyCredentialDescriptor(id=base64url_to_bytes(c.credential_id))
                                  for c in user.credentials])
         remember_challenge('pk_add', options.challenge)
@@ -242,6 +245,8 @@ def init_passkeys(app, deps):
         stored = Credential.query.filter_by(credential_id=str(credential.get('id', ''))).first()
         if stored is None:
             return error('هذا الـ Passkey غير مسجّل.', 401)
+        if not stored.owner.biometric_enabled:
+            return error('الدخول بالبصمة/الوجه موقوف بحسابك. ادخل بكلمة المرور ثم فعّله من صفحة الأمان.', 403)
         try:
             verified = verify_authentication_response(
                 credential=credential, expected_challenge=base64url_to_bytes(pending['challenge']),
@@ -311,6 +316,20 @@ def init_passkeys(app, deps):
         return jsonify(ok=True, recovery_codes=codes)
 
     # ------------------------------------------------ صفحة الأمان
+
+    @app.route('/security/biometric', methods=['POST'])
+    @deps.login_required
+    def biometric_toggle():
+        user = deps.current_user()
+        enable = request.form.get('enable') == '1'
+        if not enable and not user.password_login_enabled:
+            flash('ما تكدر توقف الدخول بالبصمة لأن حسابك بدون كلمة مرور، وتنقفل عنه.', 'error')
+            return redirect(url_for('security'))
+        user.biometric_login = enable
+        db.session.commit()
+        deps.log_activity(user.id, 'biometric_on' if enable else 'biometric_off')
+        flash('تم تفعيل الدخول بالبصمة/الوجه.' if enable else 'تم إيقاف الدخول بالبصمة/الوجه. الـ Passkeys محفوظة وتقدر ترجّعه بأي وقت.', 'success')
+        return redirect(url_for('security'))
 
     @app.route('/security')
     @deps.login_required

@@ -161,12 +161,14 @@
   }
 
   // ---------- إضافة Passkey (صفحة الأمان) ----------
-  var addBtn = document.getElementById('pk-add');
-  if (addBtn) {
+  [document.getElementById('pk-add'), document.getElementById('pk-add-device')].forEach(function (addBtn) {
+    if (!addBtn) { return; }
+    var platform = addBtn.getAttribute('data-platform') === '1';
     addBtn.addEventListener('click', function () {
       addBtn.disabled = true;
-      var name = (document.getElementById('pk-name').value || '').trim();
-      postBody('/passkey/add/options').then(function (options) {
+      var typed = (document.getElementById('pk-name').value || '').trim();
+      var name = typed || (platform ? 'بصمة/وجه هذا الجهاز' : '');
+      postBody('/passkey/add/options', { platform: platform }).then(function (options) {
         if (options.error) throw new Error(options.error);
         return createCredential(options);
       }).then(function (credential) {
@@ -179,7 +181,7 @@
         addBtn.disabled = false;
       });
     });
-  }
+  });
 
   // ---------- رموز الاسترجاع ----------
   var regen = document.getElementById('codes-regen');
@@ -211,4 +213,5 @@
   }
   var printBtn = document.getElementById('codes-print');
   if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+  window.PK = { get: getCredential, post: postBody, friendly: friendly, supported: supported };
 })();

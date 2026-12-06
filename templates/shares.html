@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}روابط المشاركة{% endblock %}
+{% block content %}
+<h1 class="page-title">روابط المشاركة</h1>
+<p class="page-sub">الروابط اللي أنشأتها. لإنشاء رابط جديد افتح الخزنة واضغط «مشاركة» عند كلمة المرور.</p>
+{% if rows %}
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>الموقع</th><th>الحالة</th><th>تنتهي</th><th></th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.site_name }}</td>
+        <td>{% if r.viewed_at %}<span class="badge good">انفتح</span>{% elif r.expires_at < now %}<span class="badge neutral">انتهى</span>{% else %}<span class="badge warn">بانتظار الفتح</span>{% endif %}</td>
+        <td class="ltr">{{ r.expires_at|iraq_time }}</td>
+        <td>
+          <form method="post" action="{{ url_for('share_revoke', share_id=r.id) }}" data-confirm="تلغي هذا الرابط؟">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger btn-sm" type="submit">{% if r.viewed_at %}حذف{% else %}إلغاء{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty">ما كو روابط مشاركة.</div>
+{% endif %}
+{% endblock %}

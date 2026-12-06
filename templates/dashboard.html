@@ -15,6 +15,27 @@
   </div>
 </div>
 
+<div class="card score-card">
+  <div class="score-ring-wrap">
+    <svg class="score-ring" viewBox="0 0 100 100" role="img" aria-label="درجة أمان الحساب {{ score }} من 100">
+      <circle class="ring-bg" cx="50" cy="50" r="42"></circle>
+      <circle class="ring-fg tone-{{ tone }} p-{{ ring }}" cx="50" cy="50" r="42" transform="rotate(-90 50 50)"></circle>
+    </svg>
+    <div class="score-num ltr"><b>{{ score }}</b><span>/100</span></div>
+  </div>
+  <div class="score-body">
+    <h3 class="flush">درجة أمان حسابك: <span class="tone-text-{{ tone }}">{{ level }}</span></h3>
+    {% if todo %}
+    <p class="hint">أسرع شي ترفع فيه درجتك:</p>
+    <ul class="score-todo">
+      {% for t in todo %}<li><a href="{{ url_for(t[3]) }}">{{ t[0] }}</a> <span class="chip">+{{ t[2] - t[1] }}</span></li>{% endfor %}
+    </ul>
+    {% else %}
+    <p class="hint">كل العوامل مكتملة. حسابك محمي بأفضل شكل.</p>
+    {% endif %}
+  </div>
+</div>
+
 {% set sections = [
   ('الخزنة', [
     ('vault', 'vault', 'كلمات المرور', '{} محفوظة'.format(counts.passwords)),
@@ -36,7 +57,7 @@
 <div class="tiles">
   {% for endpoint, ic, name, sub in tiles %}
   <a class="tile" href="{{ url_for(endpoint) }}">
-    {{ icon(ic, 'ico ico-xl') }}
+    <img class="i3d" src="{{ url_for('static', filename='img/icons3d/' ~ ic ~ '.svg') }}" alt="" width="132" height="132" loading="lazy">
     <strong>{{ name }}</strong>
     <span>{{ sub }}</span>
   </a>

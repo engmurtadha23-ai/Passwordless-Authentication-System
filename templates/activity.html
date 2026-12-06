@@ -4,6 +4,8 @@
 <h1 class="page-title">سجل النشاط</h1>
 <p class="page-sub">آخر العمليات على حسابك (بتوقيت العراق). إذا شفت محاولة دخول فاشلة ما تعرفها، غيّر كلمة مرورك الرئيسية.</p>
 
+<p><a class="btn btn-ghost" href="{{ url_for('activity_export') }}">تصدير السجل (CSV)</a></p>
+
 {% if logs %}
 <div class="card table-wrap">
   <table>

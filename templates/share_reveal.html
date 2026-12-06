@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}كلمة المرور{% endblock %}
+{% block content %}
+<div class="card sec-block share-box">
+  <h3>{{ site }}</h3>
+  {% if username %}
+  <label for="rv-user">اسم المستخدم</label>
+  <input id="rv-user" class="ltr" type="text" value="{{ username }}" readonly>
+  {% endif %}
+  <label for="rv-pass">كلمة المرور</label>
+  <input id="rv-pass" class="ltr" type="text" value="{{ password }}" readonly>
+  <div class="form-actions"><button class="btn btn-primary" type="button" data-copy="#rv-pass">نسخ كلمة المرور</button></div>
+  <div class="flash error">هاي آخر مرة تشوفها. الرابط انتهى ولا يمكن فتحه ثانية.</div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/share.js') }}"></script>{% endblock %}

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<defs>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#f4f7fc"/><stop offset=".32" stop-color="#b9c3d6"/>
+  <stop offset=".62" stop-color="#7f8ba3"/><stop offset="1" stop-color="#d5dcea"/></linearGradient>
+ <linearGradient id="metalL" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#aab6cc"/></linearGradient>
+ <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#4c68a8"/><stop offset=".55" stop-color="#25386b"/><stop offset="1" stop-color="#16244a"/></linearGradient>
+ <linearGradient id="navy2" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#5a78bd"/><stop offset="1" stop-color="#2a3f78"/></linearGradient>
+ <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#1b2850"/><stop offset="1" stop-color="#0c1430"/></linearGradient>
+ <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fbf6e6"/><stop offset="1" stop-color="#ddd3b8"/></linearGradient>
+ <radialGradient id="pedTop" cx=".5" cy=".4" r=".7">
+  <stop offset="0" stop-color="#3a4d86"/><stop offset="1" stop-color="#101a3a"/></radialGradient>
+ <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+  <stop offset="0" stop-color="#4f8bff" stop-opacity=".55"/><stop offset="1" stop-color="#4f8bff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="orb" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#6fa0ff" stop-opacity="0"/><stop offset=".5" stop-color="#6fa0ff" stop-opacity=".85"/>
+  <stop offset="1" stop-color="#6fa0ff" stop-opacity="0"/></linearGradient>
+ <filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+ <filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#000" flood-opacity=".45"/></filter>
+</defs>
+<ellipse cx="100" cy="168" rx="92" ry="22" fill="url(#glow)"/>
+<ellipse cx="100" cy="124" rx="94" ry="26" fill="none" stroke="url(#orb)" stroke-width="2" transform="rotate(-12 100 124)"/>
+<ellipse cx="100" cy="178" rx="64" ry="14" fill="#0a1128"/>
+<path d="M36 170v8a64 14 0 0 0 128 0v-8z" fill="#0f1a3a"/>
+<ellipse cx="100" cy="170" rx="64" ry="14" fill="url(#pedTop)" stroke="#6f9bff" stroke-opacity=".4"/>
+<ellipse cx="100" cy="170" rx="46" ry="9" fill="none" stroke="#6f9bff" stroke-opacity=".22"/>
+
+<g filter="url(#sh)">
+ <path d="M100 26l54 19v47c0 33-23 56-54 68-31-12-54-35-54-68V45z" fill="url(#metal)"/>
+ <path d="M100 38l43 15v40c0 26-18 45-43 56-25-11-43-30-43-56V53z" fill="url(#navy)"/>
+ <path d="M100 38l-43 15v40c0 26 18 45 43 56z" fill="#fff" opacity=".1"/>
+ <path d="M78 96l16 16 30-34" fill="none" stroke="url(#metalL)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</g></svg>

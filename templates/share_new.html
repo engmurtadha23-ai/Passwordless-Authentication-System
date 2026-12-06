@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}مشاركة كلمة مرور{% endblock %}
+{% block content %}
+<h1 class="page-title">مشاركة كلمة مرور</h1>
+<p class="page-sub">ينشئ رابطاً يفتحه شخص واحد فقط، مرة وحدة، وبعدها يبطل.</p>
+<div class="card sec-block">
+  <h3>{{ entry.site_name }}</h3>
+  <p class="hint">المستخدم: <span class="ltr">{{ entry.site_username }}</span></p>
+  <div class="flash info">ما تشارك الرابط إلا مع الشخص المقصود. أي واحد يفتحه أولاً يشوف كلمة المرور، والرابط ما ينعرض مرة ثانية.</div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="sh-hours">مدة صلاحية الرابط</label>
+    <select id="sh-hours" name="hours">
+      <option value="1">ساعة وحدة</option>
+      <option value="24" selected>24 ساعة</option>
+      <option value="168">7 أيام</option>
+    </select>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">إنشاء الرابط</button>
+      <a class="btn btn-ghost" href="{{ url_for('vault') }}">رجوع</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

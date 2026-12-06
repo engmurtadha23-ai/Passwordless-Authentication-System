@@ -9,7 +9,7 @@ import re
 import unittest
 
 from tests.test_app import TMP, app, app_module, contact_for, get_token, login, make_user, signup  # noqa: E402
-from database import ActivityLog, Password, PhoneOtp, RecoveryCode, User, db  # noqa: E402
+from database import ActivityLog, Credential, Password, PhoneOtp, QrLogin, RecoveryCode, SharedSecret, User, db  # noqa: E402
 from security import RateLimiter  # noqa: E402
 
 PW = 'StrongPass#123'
@@ -173,7 +173,7 @@ class AccessControlAttacks(SecurityBase):
 
     def test_sec12_anonymous_access_to_every_route(self):
         """SEC-12 | الدخول لأي صفحة أو خدمة بدون تسجيل دخول | كل المسارات المحمية تحوّل لصفحة الدخول أو ترفض (302/400/401/403)"""
-        public = ('/login', '/signup', '/recover', '/splash', '/manifest.webmanifest', '/static/', '/lang/',
+        public = ('/login', '/signup', '/recover', '/splash', '/manifest.webmanifest', '/sw.js', '/s/', '/static/', '/lang/',
                   '/passkey/login/', '/passkey/signup/')
         d = app.test_client()
         checked = 0
@@ -229,7 +229,7 @@ class DataProtection(SecurityBase):
         for name in os.listdir(TMP):
             if name.endswith('.db'):
                 raw += open(os.path.join(TMP, name), 'rb').read()
-        self.assertGreater(len(raw), 0)
+        self.assertGreater(len(raw), 0, os.listdir(TMP))
         self.assertNotIn(secret.encode(), raw)
         self.assertNotIn(PW.encode(), raw)
 
@@ -542,6 +542,318 @@ class ExtensionApiAttacks(SecurityBase):
         """SEC-37 | تخمين التوكنات بطلبات كثيرة | بعد 20 محاولة فاشلة من نفس العنوان يُحظر (429)"""
         codes = [self._api('/api/ext/ping', 'pmx_' + secrets_token(i)).status_code for i in range(25)]
         self.assertIn(429, codes)
+
+
+class AccountDeletion(SecurityBase):
+    def _del(self, c, username, password=PW, token=True):
+        data = dict(confirm_username=username, current_password=password)
+        if token:
+            data['csrf_token'] = get_token(c, '/settings')
+        return c.post('/settings/delete-account', data=data)
+
+    def test_sec38_delete_requires_confirmation(self):
+        """SEC-38 | حذف الحساب بالخطأ أو من سكربت خبيث (CSRF) | لازم اسم المستخدم + كلمة المرور + توكن CSRF"""
+        c = app.test_client(); uid = make_user(c, 'sec38')
+        self._del(c, 'wrong_name')
+        self._del(c, 'sec38', password='WrongPass#999')
+        self.assertNotEqual(self._del(c, 'sec38', token=False).status_code, 200)
+        with app.app_context():
+            self.assertIsNotNone(User.query.get(uid))
+
+    def test_sec39_delete_removes_everything_and_only_mine(self):
+        """SEC-39 | بقاء بيانات بعد حذف الحساب أو حذف بيانات مستخدم آخر | يُحذف الحساب وكل بياناته فقط وتنتهي الجلسة"""
+        other = app.test_client(); other_id = make_user(other, 'sec39b'); other_entry = add_entry(other, name='Keep')
+        c = app.test_client(); uid = make_user(c, 'sec39a'); add_entry(c, name='Gone')
+        r = self._del(c, 'sec39a')
+        self.assertEqual(r.status_code, 302)
+        with app.app_context():
+            self.assertIsNone(User.query.get(uid))
+            self.assertEqual(Password.query.filter_by(user_id=uid).count(), 0)
+            self.assertEqual(ActivityLog.query.filter_by(user_id=uid).count(), 0)
+            self.assertIsNotNone(User.query.get(other_id))
+            self.assertIsNotNone(Password.query.get(other_entry))
+        self.assertEqual(c.get('/dashboard').status_code, 302)
+        self.assertIn('/login', c.get('/dashboard').headers['Location'])
+
+
+class PwaTests(SecurityBase):
+    def test_pwa_service_worker_and_manifest(self):
+        """PWA | تثبيت الموقع كتطبيق على الموبايل | manifest + service worker بدون أي كاش للبيانات"""
+        d = app.test_client()
+        r = d.get('/sw.js')
+        self.assertEqual((r.status_code, r.mimetype), (200, 'application/javascript'))
+        self.assertNotIn(b'caches', r.data)
+        self.assertEqual(d.get('/manifest.webmanifest').status_code, 200)
+
+
+class ExtraFeatures(SecurityBase):
+    SECRET = 'Sh4re!Secret#77'
+
+    def _share(self, c, entry_id, hours=24):
+        r = c.post(f'/vault/{entry_id}/share', data=dict(hours=hours, csrf_token=get_token(c, f'/vault/{entry_id}/share')))
+        m = re.search(r'/s/([A-Za-z0-9_-]{40,60})', r.get_data(as_text=True))
+        return r, (m.group(1) if m else None)
+
+    def _reveal(self, token, anon=None):
+        a = anon or app.test_client()
+        page = a.get(f'/s/{token}')
+        if page.status_code != 200:
+            return page
+        csrf = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True)).group(1)
+        return a.post(f'/s/{token}/reveal', data=dict(csrf_token=csrf))
+
+    def test_sec40_share_link_works_once_only(self):
+        """SEC-40 | إعادة استعمال رابط المشاركة أو فتحه من شخصين | الرابط يُستهلك بأول عرض ثم يبطل (404) وكلمة المرور تُمسح من القاعدة"""
+        c = app.test_client(); make_user(c, 'sec40'); eid = add_entry(c, 'Netflix', self.SECRET)
+        r, token = self._share(c, eid)
+        self.assertIsNotNone(token)
+        a = app.test_client()
+        self.assertNotIn(self.SECRET, a.get(f'/s/{token}').get_data(as_text=True))   # GET لا يكشف ولا يستهلك
+        first = self._reveal(token)
+        self.assertIn(self.SECRET, first.get_data(as_text=True))
+        self.assertEqual(self._reveal(token).status_code, 404)
+        with app.app_context():
+            row = SharedSecret.query.filter_by(site_name='Netflix').first()
+            self.assertEqual(row.encrypted_password, '')
+            self.assertNotEqual(row.token_hash, token)
+
+    def test_sec41_share_only_own_entries_and_expiry(self):
+        """SEC-41 | مشاركة كلمة مرور مستخدم آخر أو رابط منتهي | لا يمكن مشاركة إلا مدخلاتك، والمنتهي لا يعمل، والإلغاء يبطل الرابط"""
+        owner = app.test_client(); make_user(owner, 'sec41a'); eid = add_entry(owner, 'Bank', self.SECRET)
+        other = app.test_client(); make_user(other, 'sec41b')
+        self.assertEqual(other.get(f'/vault/{eid}/share').status_code, 404)
+        r = other.post(f'/vault/{eid}/share', data=dict(hours=24, csrf_token=get_token(other, '/vault')))
+        self.assertNotEqual(r.status_code, 200)
+        _, token = self._share(owner, eid)
+        with app.app_context():
+            row = SharedSecret.query.filter_by(site_name='Bank').first()
+            from database import utc_now
+            from datetime import timedelta
+            row.expires_at = utc_now() - timedelta(minutes=1); db.session.commit()
+        self.assertEqual(self._reveal(token).status_code, 404)
+        _, token2 = self._share(owner, eid)
+        with app.app_context():
+            sid = SharedSecret.query.filter_by(site_name='Bank').order_by(SharedSecret.id.desc()).first().id
+        owner.post(f'/shares/{sid}/revoke', data=dict(csrf_token=get_token(owner, '/shares')))
+        self.assertEqual(self._reveal(token2).status_code, 404)
+        self.assertEqual(owner.post('/vault/%d/share' % eid, data=dict(hours=5, csrf_token=get_token(owner, '/vault'))).status_code, 400)
+
+    def test_sec42_share_token_guessing_is_limited(self):
+        """SEC-42 | تخمين روابط المشاركة | بعد محاولات فاشلة كثيرة من نفس العنوان يُحظر الطلب"""
+        a = app.test_client()
+        for i in range(40):
+            a.get('/s/' + ('%043d' % i))
+        self.assertEqual(a.get('/s/' + ('%043d' % 99)).status_code, 404)
+        c = app.test_client(); make_user(c, 'sec42'); eid = add_entry(c, 'Mail42', self.SECRET)
+        _, token = self._share(c, eid)
+        self.assertEqual(a.get(f'/s/{token}').status_code, 404)   # المحظور لا يصل حتى لرابط صحيح
+        app.extensions['share_limiter'].reset('share:127.0.0.1')
+        self.assertEqual(a.get(f'/s/{token}').status_code, 200)
+
+    def test_sec43_activity_export_is_safe(self):
+        """SEC-43 | حقن معادلات (CSV injection) عبر تصدير السجل | الخلايا التي تبدأ بـ = + - @ تُسبق بفاصلة عليا، والتصدير يحتاج تسجيل دخول"""
+        self.assertEqual(app.test_client().get('/activity/export.csv').status_code, 302)
+        c = app.test_client(); make_user(c, 'sec43'); eid = add_entry(c, '=HYPERLINK("http://evil")', self.SECRET)
+        self._share(c, eid)
+        r = c.get('/activity/export.csv')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('text/csv', r.headers['Content-Type'])
+        body = r.get_data(as_text=True)
+        self.assertIn("'=HYPERLINK", body)
+        self.assertNotIn(',=HYPERLINK', body)
+
+    def test_sec44_security_score_dashboard(self):
+        """SEC-44 | درجة أمان مضللة | الدرجة تُحسب من حالة الحساب الفعلية وتظهر بلوحة التحكم ضمن 0-100"""
+        from extras import security_score
+        from database import utc_now
+        c = app.test_client(); uid = make_user(c, 'sec44')
+        with app.app_context():
+            user = User.query.get(uid)
+            score, factors = security_score(user, app_module.safe_decrypt, utc_now())
+        self.assertTrue(0 <= score <= 100)
+        self.assertEqual(score, sum(f[1] for f in factors))
+        html = c.get('/dashboard').get_data(as_text=True)
+        self.assertIn('درجة أمان حسابك', html)
+        self.assertIn(f'<b>{score}</b>', html)
+
+    def test_sec45_backup_ask_on_logout(self):
+        """SEC-45 | نسيان النسخة الاحتياطية قبل الخروج أو تسريب ملف النسخة | يسأل قبل الخروج فقط إذا عندك بيانات، والنسخة مشفّرة وبدون كاش وبكلمة سر قوية"""
+        c = app.test_client(); make_user(c, 'sec45')
+        self.assertNotIn('data-backup-ask', c.get('/dashboard').get_data(as_text=True))
+        add_entry(c, 'Backup45', self.SECRET)
+        html = c.get('/dashboard').get_data(as_text=True)
+        self.assertIn('data-backup-ask', html)
+        self.assertIn('id="logout-ask"', html)
+        self.assertIn('إكمال الخروج', c.get('/backup?after=logout').get_data(as_text=True))
+        tok = get_token(c, '/backup')
+        short = c.post('/backup/export', data=dict(backup_password='abc', csrf_token=tok))
+        self.assertEqual(short.status_code, 302)
+        ok = c.post('/backup/export', data=dict(backup_password='BackupPass#2026', csrf_token=tok))
+        self.assertEqual(ok.status_code, 200)
+        self.assertIn('no-store', ok.headers['Cache-Control'])
+        self.assertNotIn(self.SECRET.encode(), ok.data)
+        self.assertEqual(c.post('/logout', data=dict(csrf_token=tok)).status_code, 302)
+
+class QrLoginAttacks(SecurityBase):
+    def setUp(self):
+        app.extensions['qr_start_limiter'].reset('127.0.0.1')
+
+    def _start(self, desktop):
+        tok = get_token(desktop, '/login')
+        r = desktop.post('/qr/start', headers={'X-CSRFToken': tok}, json={})
+        d = r.get_json()
+        with app.app_context():
+            row = QrLogin.query.order_by(QrLogin.id.desc()).first()
+            rid = row.id
+        return d, rid
+
+    def _poll(self, desktop, secret):
+        tok = get_token(desktop, '/login')
+        return desktop.post('/qr/poll', headers={'X-CSRFToken': tok}, json={'poll_secret': secret}).get_json()
+
+    def _make_request(self, device_client):
+        """ينشئ طلب QR برمز موافقة معروف للاختبار (نفس بنية /qr/start)."""
+        import secrets as _s
+        from qr_login import sha
+        from database import utc_now
+        from datetime import timedelta
+        poll, tok = _s.token_urlsafe(32), _s.token_urlsafe(32)
+        with app.app_context():
+            db.session.add(QrLogin(poll_hash=sha(poll), approve_hash=sha(tok), code='42', device='Chrome · Windows',
+                                   ip='127.0.0.1', expires_at=utc_now() + timedelta(seconds=120)))
+            db.session.commit()
+        return poll, tok
+
+    def _hdr(self, c, path='/dashboard'):
+        return {'X-CSRFToken': get_token(c, path)}
+
+    def test_sec46_qr_full_flow_single_use(self):
+        """SEC-46 | دخول بـ QR: إعادة استعمال الطلب أو الدخول بدون موافقة | الدخول يتم فقط بعد موافقة موبايل مؤكّد، ويُستهلك مرة وحدة"""
+        phone = app.test_client(); uid = make_user(phone, 'sec46')
+        desktop = app.test_client()
+        d, rid = self._start(desktop)
+        self.assertEqual(len(d['code']), 2)
+        self.assertIn('<svg', d['svg'])
+        self.assertEqual(self._poll(desktop, d['poll_secret'])['status'], 'pending')
+        self.assertEqual(desktop.get('/dashboard').status_code, 302)        # بدون موافقة: ما أكو دخول
+        poll, tok = self._make_request(phone)
+        h = self._hdr(phone)
+        self.assertEqual(phone.post(f'/qr/approve/{tok}/options', headers=h, json={'code': '42'}).get_json()['method'], 'password')
+        self.assertEqual(phone.post(f'/qr/approve/{tok}/verify', headers=h, json={'password': 'wrong'}).status_code, 401)
+        self.assertTrue(phone.post(f'/qr/approve/{tok}/verify', headers=h, json={'password': PW}).get_json()['ok'])
+        got = self._poll(desktop, poll)
+        self.assertEqual(got['status'], 'ok')
+        self.assertEqual(desktop.get('/dashboard').status_code, 200)         # الكمبيوتر دخل
+        other = app.test_client()
+        self.assertEqual(self._poll(other, poll)['status'], 'expired')       # مرة وحدة فقط
+
+    def test_sec47_qr_number_matching_blocks_hijack(self):
+        """SEC-47 | خداع الضحية لمسح QR المهاجم (QRLjacking) | الموافقة تتطلب كتابة الرقم الظاهر على الكمبيوتر، و5 أخطاء تلغي الطلب"""
+        phone = app.test_client(); make_user(phone, 'sec47')
+        poll, tok = self._make_request(phone)
+        h = self._hdr(phone)
+        for _ in range(5):
+            self.assertEqual(phone.post(f'/qr/approve/{tok}/options', headers=h, json={'code': '00'}).status_code, 403)
+        self.assertEqual(phone.post(f'/qr/approve/{tok}/options', headers=h, json={'code': '42'}).status_code, 410)
+        self.assertEqual(self._poll(app.test_client(), poll)['status'], 'denied')
+
+    def test_sec48_qr_verify_requires_code_and_login(self):
+        """SEC-48 | تخطي خطوة الرقم أو الموافقة بدون تسجيل دخول | verify بدون رقم صحيح مرفوض، والموافقة بدون حساب مسجّل مرفوضة"""
+        phone = app.test_client(); make_user(phone, 'sec48')
+        poll, tok = self._make_request(phone)
+        h = self._hdr(phone)
+        self.assertEqual(phone.post(f'/qr/approve/{tok}/verify', headers=h, json={'password': PW}).status_code, 403)
+        self.assertEqual(self._poll(app.test_client(), poll)['status'], 'pending')
+        anon = app.test_client()
+        self.assertEqual(anon.get(f'/qr/approve/{tok}').status_code, 302)
+        r = anon.post(f'/qr/approve/{tok}/verify', headers={'X-CSRFToken': get_token(anon)}, json={'password': PW})
+        self.assertIn(r.status_code, (302, 401))
+        self.assertEqual(self._poll(app.test_client(), poll)['status'], 'pending')
+
+    def test_sec49_qr_expiry_unknown_and_hashed(self):
+        """SEC-49 | استعمال طلب منتهٍ أو مخمَّن، أو سرقة الرموز من القاعدة | المنتهي والمجهول لا يعملان، والقاعدة تحوي بصمات فقط"""
+        from database import utc_now
+        from datetime import timedelta
+        phone = app.test_client(); make_user(phone, 'sec49')
+        poll, tok = self._make_request(phone)
+        with app.app_context():
+            row = QrLogin.query.order_by(QrLogin.id.desc()).first()
+            self.assertNotIn(poll, (row.poll_hash, row.approve_hash))
+            self.assertNotIn(tok, (row.poll_hash, row.approve_hash))
+            row.expires_at = utc_now() - timedelta(minutes=1)
+            db.session.commit()
+        h = self._hdr(phone)
+        self.assertEqual(phone.post(f'/qr/approve/{tok}/options', headers=h, json={'code': '42'}).status_code, 410)
+        self.assertEqual(self._poll(app.test_client(), poll)['status'], 'expired')
+        self.assertEqual(phone.get('/qr/approve/' + 'x' * 43).status_code, 404)
+        self.assertEqual(self._poll(app.test_client(), 'nope')['status'], 'expired')
+
+    def test_sec50_qr_passkey_account_needs_assertion(self):
+        """SEC-50 | موافقة بدون بصمة لحساب عنده Passkey | الحساب ذو Passkey يحتاج توثيق WebAuthn، وكلمة المرور أو إثبات مزوّر لا تكفي"""
+        phone = app.test_client(); uid = make_user(phone, 'sec50')
+        with app.app_context():
+            db.session.add(Credential(user_id=uid, credential_id='AAAAAAAAAAAAAAAAAAAAAA', public_key='AAAA', name='t'))
+            db.session.commit()
+        poll, tok = self._make_request(phone)
+        h = self._hdr(phone)
+        opt = phone.post(f'/qr/approve/{tok}/options', headers=h, json={'code': '42'}).get_json()
+        self.assertIn('challenge', opt)
+        self.assertEqual(len(opt['allowCredentials']), 1)
+        r = phone.post(f'/qr/approve/{tok}/verify', headers=h, json={'password': PW})
+        self.assertNotEqual(r.status_code, 200)
+        r = phone.post(f'/qr/approve/{tok}/verify', headers=h, json={'credential': {'id': 'forged', 'response': {}}})
+        self.assertNotEqual(r.status_code, 200)
+        self.assertEqual(self._poll(app.test_client(), poll)['status'], 'pending')
+
+    def test_sec51_qr_start_rate_limited(self):
+        """SEC-51 | إغراق الخادم بطلبات QR | الطلبات الكثيرة من عنوان واحد تُرفض"""
+        desktop = app.test_client()
+        codes = [desktop.post('/qr/start', headers={'X-CSRFToken': get_token(desktop, '/login')}, json={}).status_code
+                 for _ in range(14)]
+        self.assertIn(429, codes)
+
+
+class BiometricToggle(SecurityBase):
+    def test_sec52_biometric_toggle_blocks_passkey_login(self):
+        """SEC-52 | الدخول بالبصمة بعد إيقافه (أو سرقة Passkey قديم) | إيقاف الخاصية يمنع دخول الـ Passkey ويبقى مسجّلاً، والتفعيل يرجّعه"""
+        c = app.test_client(); uid = make_user(c, 'sec52')
+        with app.app_context():
+            db.session.add(Credential(user_id=uid, credential_id='BBBBBBBBBBBBBBBBBBBBBB', public_key='AAAA', name='t'))
+            db.session.commit()
+            self.assertTrue(User.query.get(uid).biometric_enabled)          # الحسابات القديمة والجديدة: مفعّل افتراضياً
+        h = {'X-CSRFToken': get_token(c, '/security')}
+        r = c.post('/security/biometric', data={'csrf_token': h['X-CSRFToken'], 'enable': '0'})
+        self.assertEqual(r.status_code, 302)
+        with app.app_context():
+            u = User.query.get(uid)
+            self.assertFalse(u.biometric_enabled)
+            self.assertEqual(Credential.query.filter_by(user_id=uid).count(), 1)   # ما انحذف
+        anon = app.test_client()
+        tok = get_token(anon, '/login')
+        r = anon.post('/passkey/login/verify', headers={'X-CSRFToken': tok},
+                      json={'credential': {'id': 'BBBBBBBBBBBBBBBBBBBBBB'}})
+        self.assertIn(r.status_code, (400, 403))
+        c.post('/security/biometric', data={'csrf_token': get_token(c, '/security'), 'enable': '1'})
+        with app.app_context():
+            self.assertTrue(User.query.get(uid).biometric_enabled)
+
+    def test_sec53_biometric_toggle_requires_csrf_and_login(self):
+        """SEC-53 | إيقاف/تفعيل البصمة بطلب مزوّر | الطلب يحتاج جلسة ورمز CSRF"""
+        anon = app.test_client()
+        self.assertIn(anon.post('/security/biometric', data={'enable': '0'}).status_code, (302, 400, 403))
+        c = app.test_client(); uid = make_user(c, 'sec53')
+        self.assertIn(c.post('/security/biometric', data={'enable': '0'}).status_code, (302, 400, 403))
+        with app.app_context():
+            self.assertTrue(User.query.get(uid).biometric_enabled)
+
+    def test_sec54_cannot_disable_biometric_without_password(self):
+        """SEC-54 | قفل الحساب بإيقاف البصمة وهو بدون كلمة مرور | الإيقاف مرفوض لحساب Passkey فقط"""
+        c = app.test_client(); uid = make_user(c, 'sec54')
+        with app.app_context():
+            u = User.query.get(uid); u.has_password = False; db.session.commit()
+        c.post('/security/biometric', data={'csrf_token': get_token(c, '/security'), 'enable': '0'})
+        with app.app_context():
+            self.assertTrue(User.query.get(uid).biometric_enabled)
 
 
 def secrets_token(i):

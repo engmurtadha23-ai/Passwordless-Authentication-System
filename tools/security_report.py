@@ -33,7 +33,14 @@ failed = {t.id() for t, _ in result.failures + result.errors}
 groups = {'AuthenticationAttacks': 'أولاً: هجمات المصادقة (الدخول والجلسات)',
           'InjectionAttacks': 'ثانياً: هجمات الحقن والمحتوى',
           'AccessControlAttacks': 'ثالثاً: التحكم بالوصول (الصلاحيات)',
-          'DataProtection': 'رابعاً: حماية البيانات والخدمة'}
+          'DataProtection': 'رابعاً: حماية البيانات والخدمة',
+          'AccountAbuseAttacks': 'خامساً: إساءة استخدام الحساب (الأقفال والجلسات)',
+          'ExtensionApiAttacks': 'سادساً: واجهة إضافة Chrome (التوكنات)',
+          'AccountDeletion': 'سابعاً: حذف الحساب',
+          'ExtraFeatures': 'ثامناً: المشاركة بروابط لمرة واحدة والتصدير ودرجة الأمان',
+          'PwaTests': 'تاسعاً: التثبيت كتطبيق (PWA)',
+          'QrLoginAttacks': 'عاشراً: الدخول بـ QR من الموبايل',
+          'BiometricToggle': 'حادي عشر: تفعيل/إيقاف الدخول بالبصمة والوجه'}
 by_group = {}
 for t in rows:
     doc = (t._testMethodDoc or '').strip().splitlines()[0]
