@@ -7,6 +7,13 @@
 </div>
 {% endblock %}
 {% block content %}
+{% if ask_biometric and user.biometric_enabled %}
+<div class="card bio-ask">
+  <h3>{{ icon('fingerprint') }} أضف بصمة أو وجه لحسابك</h3>
+  <p class="hint">حتى تدخل المرة الجاية بنظرة أو لمسة بدون كلمة مرور. تاخذ ثواني، والوجه والبصمة تبقى بجهازك.</p>
+  <a class="btn btn-primary" href="{{ url_for('security') }}">إضافة بصمة/وجه الآن</a>
+</div>
+{% endif %}
 <div class="card welcome">
   <img class="avatar-md" src="{{ url_for('avatar', user_id=user.id) }}?v={{ user.avatar_v or 0 }}" alt="" width="72" height="72">
   <div>

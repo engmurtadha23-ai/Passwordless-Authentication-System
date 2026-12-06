@@ -788,3 +788,9 @@ body.public .top { background: radial-gradient(500px 160px at 12% 0%, rgba(96,16
 .qr-info th { width: 34%; opacity: .75; font-weight: 600; }
 .qr-code-input { text-align: center; font-size: 2rem; letter-spacing: .4em; max-width: 180px; margin-inline: auto; display: block; }
 .qr-num { text-align: center; }
+
+/* بطاقة اقتراح إضافة بصمة/وجه (الرئيسية) */
+.bio-ask{border:1px solid var(--primary, #2b5fe0);background:linear-gradient(135deg,rgba(43,95,224,.10),rgba(43,95,224,.02))}
+.bio-ask h3{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.bio-ask h3 svg{width:24px;height:24px}
+.bio-ask .btn{margin-top:8px}

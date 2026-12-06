@@ -122,7 +122,7 @@ def init_passkeys(app, deps):
 
         options = generate_registration_options(
             rp_id=RP_ID, rp_name=RP_NAME, user_name=username, user_display_name=username,
-            user_id=user_handle(secret(), username), authenticator_selection=selection())
+            user_id=user_handle(secret(), username), authenticator_selection=selection(platform=True))
         remember_challenge('pk_signup', options.challenge, username=username, email=email, phone=phone)
         return json_options(options)
 

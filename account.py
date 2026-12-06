@@ -82,7 +82,8 @@ def init_account(app, deps):
         todo = [f for f in factors if f[1] < f[2]]
         todo.sort(key=lambda f: f[1] - f[2])
         return render_template('dashboard.html', counts=counts, score=score, level=level, tone=tone,
-                               ring=min(100, int(round(score / 5.0)) * 5), todo=todo[:3])
+                               ring=min(100, int(round(score / 5.0)) * 5), todo=todo[:3],
+                               ask_biometric=(counts['passkeys'] == 0))
 
     pw_limiter = RateLimiter(max_attempts=5, window_seconds=300)
 

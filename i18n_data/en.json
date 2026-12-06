@@ -656,5 +656,8 @@
  "ما عندك بصمة أو وجه مضاف. اضغط الزر أعلاه (يصلح للحسابات القديمة والجديدة).": "No fingerprint or face added yet. Press the button above (works for old and new accounts).",
  "مفعّل": "On",
  "موقوف": "Off",
- "يستعمل بصمة الإصبع أو الوجه أو PIN الموجود بجهازك (Windows Hello، Face ID، فتح الوجه). الوجه والبصمة ما تنرسل للخادم ولا تنخزن، تبقى بجهازك.": "Uses the fingerprint, face or PIN already on your device (Windows Hello, Face ID, face unlock). Your face and fingerprint are never sent to or stored on the server."
+ "يستعمل بصمة الإصبع أو الوجه أو PIN الموجود بجهازك (Windows Hello، Face ID، فتح الوجه). الوجه والبصمة ما تنرسل للخادم ولا تنخزن، تبقى بجهازك.": "Uses the fingerprint, face or PIN already on your device (Windows Hello, Face ID, face unlock). Your face and fingerprint are never sent to or stored on the server.",
+ "أضف بصمة أو وجه لحسابك": "Add a fingerprint or face to your account",
+ "إضافة بصمة/وجه الآن": "Add fingerprint/face now",
+ "حتى تدخل المرة الجاية بنظرة أو لمسة بدون كلمة مرور. تاخذ ثواني، والوجه والبصمة تبقى بجهازك.": "So next time you sign in with a look or a touch, no password. It takes seconds, and your face and fingerprint stay on your device."
 }
